@@ -12984,6 +12984,18 @@ class $SettingsTable extends Settings
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _captureJsonMeta = const VerificationMeta(
+    'captureJson',
+  );
+  @override
+  late final GeneratedColumn<String> captureJson = GeneratedColumn<String>(
+    'capture_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -13079,6 +13091,7 @@ class $SettingsTable extends Settings
     autoFetchRates,
     lastRateFetchAt,
     planJson,
+    captureJson,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -13782,6 +13795,15 @@ class $SettingsTable extends Settings
         planJson.isAcceptableOrUnknown(data['plan_json']!, _planJsonMeta),
       );
     }
+    if (data.containsKey('capture_json')) {
+      context.handle(
+        _captureJsonMeta,
+        captureJson.isAcceptableOrUnknown(
+          data['capture_json']!,
+          _captureJsonMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -14185,6 +14207,10 @@ class $SettingsTable extends Settings
       planJson: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}plan_json'],
+      )!,
+      captureJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}capture_json'],
       )!,
     );
   }
@@ -14673,6 +14699,11 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
   /// window, buffer, goals, commitments, excluded names, outlier rule) —
   /// see lib/features/analysis/plan_settings.dart. Empty = the defaults.
   final String planJson;
+
+  /// Fork: notification capture — the apps picked and the card-name rules
+  /// that map a wallet's card names to accounts, as JSON. See
+  /// lib/features/message_capture/notification_source.dart.
+  final String captureJson;
   const SettingRow({
     required this.id,
     required this.currencyCode,
@@ -14767,6 +14798,7 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
     required this.autoFetchRates,
     this.lastRateFetchAt,
     required this.planJson,
+    required this.captureJson,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -14972,6 +15004,7 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
       map['last_rate_fetch_at'] = Variable<DateTime>(lastRateFetchAt);
     }
     map['plan_json'] = Variable<String>(planJson);
+    map['capture_json'] = Variable<String>(captureJson);
     return map;
   }
 
@@ -15120,6 +15153,7 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
           ? const Value.absent()
           : Value(lastRateFetchAt),
       planJson: Value(planJson),
+      captureJson: Value(captureJson),
     );
   }
 
@@ -15291,6 +15325,7 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
       autoFetchRates: serializer.fromJson<bool>(json['autoFetchRates']),
       lastRateFetchAt: serializer.fromJson<DateTime?>(json['lastRateFetchAt']),
       planJson: serializer.fromJson<String>(json['planJson']),
+      captureJson: serializer.fromJson<String>(json['captureJson']),
     );
   }
   @override
@@ -15436,6 +15471,7 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
       'autoFetchRates': serializer.toJson<bool>(autoFetchRates),
       'lastRateFetchAt': serializer.toJson<DateTime?>(lastRateFetchAt),
       'planJson': serializer.toJson<String>(planJson),
+      'captureJson': serializer.toJson<String>(captureJson),
     };
   }
 
@@ -15533,6 +15569,7 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
     bool? autoFetchRates,
     Value<DateTime?> lastRateFetchAt = const Value.absent(),
     String? planJson,
+    String? captureJson,
   }) => SettingRow(
     id: id ?? this.id,
     currencyCode: currencyCode ?? this.currencyCode,
@@ -15655,6 +15692,7 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
         ? lastRateFetchAt.value
         : this.lastRateFetchAt,
     planJson: planJson ?? this.planJson,
+    captureJson: captureJson ?? this.captureJson,
   );
   SettingRow copyWithCompanion(SettingsCompanion data) {
     return SettingRow(
@@ -15911,6 +15949,9 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
           ? data.lastRateFetchAt.value
           : this.lastRateFetchAt,
       planJson: data.planJson.present ? data.planJson.value : this.planJson,
+      captureJson: data.captureJson.present
+          ? data.captureJson.value
+          : this.captureJson,
     );
   }
 
@@ -16013,7 +16054,8 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
           ..write('fxSpreads: $fxSpreads, ')
           ..write('autoFetchRates: $autoFetchRates, ')
           ..write('lastRateFetchAt: $lastRateFetchAt, ')
-          ..write('planJson: $planJson')
+          ..write('planJson: $planJson, ')
+          ..write('captureJson: $captureJson')
           ..write(')'))
         .toString();
   }
@@ -16113,6 +16155,7 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
     autoFetchRates,
     lastRateFetchAt,
     planJson,
+    captureJson,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -16213,7 +16256,8 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
           other.fxSpreads == this.fxSpreads &&
           other.autoFetchRates == this.autoFetchRates &&
           other.lastRateFetchAt == this.lastRateFetchAt &&
-          other.planJson == this.planJson);
+          other.planJson == this.planJson &&
+          other.captureJson == this.captureJson);
 }
 
 class SettingsCompanion extends UpdateCompanion<SettingRow> {
@@ -16310,6 +16354,7 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
   final Value<bool> autoFetchRates;
   final Value<DateTime?> lastRateFetchAt;
   final Value<String> planJson;
+  final Value<String> captureJson;
   const SettingsCompanion({
     this.id = const Value.absent(),
     this.currencyCode = const Value.absent(),
@@ -16404,6 +16449,7 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
     this.autoFetchRates = const Value.absent(),
     this.lastRateFetchAt = const Value.absent(),
     this.planJson = const Value.absent(),
+    this.captureJson = const Value.absent(),
   });
   SettingsCompanion.insert({
     this.id = const Value.absent(),
@@ -16499,6 +16545,7 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
     this.autoFetchRates = const Value.absent(),
     this.lastRateFetchAt = const Value.absent(),
     this.planJson = const Value.absent(),
+    this.captureJson = const Value.absent(),
   });
   static Insertable<SettingRow> custom({
     Expression<int>? id,
@@ -16594,6 +16641,7 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
     Expression<bool>? autoFetchRates,
     Expression<DateTime>? lastRateFetchAt,
     Expression<String>? planJson,
+    Expression<String>? captureJson,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -16718,6 +16766,7 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
       if (autoFetchRates != null) 'auto_fetch_rates': autoFetchRates,
       if (lastRateFetchAt != null) 'last_rate_fetch_at': lastRateFetchAt,
       if (planJson != null) 'plan_json': planJson,
+      if (captureJson != null) 'capture_json': captureJson,
     });
   }
 
@@ -16815,6 +16864,7 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
     Value<bool>? autoFetchRates,
     Value<DateTime?>? lastRateFetchAt,
     Value<String>? planJson,
+    Value<String>? captureJson,
   }) {
     return SettingsCompanion(
       id: id ?? this.id,
@@ -16926,6 +16976,7 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
       autoFetchRates: autoFetchRates ?? this.autoFetchRates,
       lastRateFetchAt: lastRateFetchAt ?? this.lastRateFetchAt,
       planJson: planJson ?? this.planJson,
+      captureJson: captureJson ?? this.captureJson,
     );
   }
 
@@ -17275,6 +17326,9 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
     if (planJson.present) {
       map['plan_json'] = Variable<String>(planJson.value);
     }
+    if (captureJson.present) {
+      map['capture_json'] = Variable<String>(captureJson.value);
+    }
     return map;
   }
 
@@ -17377,7 +17431,8 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
           ..write('fxSpreads: $fxSpreads, ')
           ..write('autoFetchRates: $autoFetchRates, ')
           ..write('lastRateFetchAt: $lastRateFetchAt, ')
-          ..write('planJson: $planJson')
+          ..write('planJson: $planJson, ')
+          ..write('captureJson: $captureJson')
           ..write(')'))
         .toString();
   }
@@ -17597,6 +17652,17 @@ class $PendingTxnsTable extends PendingTxns
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _pairedPendingIdMeta = const VerificationMeta(
+    'pairedPendingId',
+  );
+  @override
+  late final GeneratedColumn<int> pairedPendingId = GeneratedColumn<int>(
+    'paired_pending_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -17618,6 +17684,7 @@ class $PendingTxnsTable extends PendingTxns
     dedupeKey,
     createdAt,
     sourceImagePath,
+    pairedPendingId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -17738,6 +17805,15 @@ class $PendingTxnsTable extends PendingTxns
         ),
       );
     }
+    if (data.containsKey('paired_pending_id')) {
+      context.handle(
+        _pairedPendingIdMeta,
+        pairedPendingId.isAcceptableOrUnknown(
+          data['paired_pending_id']!,
+          _pairedPendingIdMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -17837,6 +17913,10 @@ class $PendingTxnsTable extends PendingTxns
         DriftSqlType.string,
         data['${effectivePrefix}source_image_path'],
       ),
+      pairedPendingId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}paired_pending_id'],
+      ),
     );
   }
 
@@ -17901,6 +17981,11 @@ class PendingTxnRow extends DataClass implements Insertable<PendingTxnRow> {
   /// attached receipt lives in, so an approved card needs no second copy:
   /// this path is used directly as the new transaction's `imagePath`.
   final String? sourceImagePath;
+
+  /// Fork: the other half of a likely transfer between two of the user's
+  /// accounts (money out of one, the same amount into another, minutes
+  /// apart). Set on both cards.
+  final int? pairedPendingId;
   const PendingTxnRow({
     required this.id,
     required this.source,
@@ -17921,6 +18006,7 @@ class PendingTxnRow extends DataClass implements Insertable<PendingTxnRow> {
     required this.dedupeKey,
     required this.createdAt,
     this.sourceImagePath,
+    this.pairedPendingId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -17978,6 +18064,9 @@ class PendingTxnRow extends DataClass implements Insertable<PendingTxnRow> {
     if (!nullToAbsent || sourceImagePath != null) {
       map['source_image_path'] = Variable<String>(sourceImagePath);
     }
+    if (!nullToAbsent || pairedPendingId != null) {
+      map['paired_pending_id'] = Variable<int>(pairedPendingId);
+    }
     return map;
   }
 
@@ -18022,6 +18111,9 @@ class PendingTxnRow extends DataClass implements Insertable<PendingTxnRow> {
       sourceImagePath: sourceImagePath == null && nullToAbsent
           ? const Value.absent()
           : Value(sourceImagePath),
+      pairedPendingId: pairedPendingId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(pairedPendingId),
     );
   }
 
@@ -18060,6 +18152,7 @@ class PendingTxnRow extends DataClass implements Insertable<PendingTxnRow> {
       dedupeKey: serializer.fromJson<String>(json['dedupeKey']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       sourceImagePath: serializer.fromJson<String?>(json['sourceImagePath']),
+      pairedPendingId: serializer.fromJson<int?>(json['pairedPendingId']),
     );
   }
   @override
@@ -18091,6 +18184,7 @@ class PendingTxnRow extends DataClass implements Insertable<PendingTxnRow> {
       'dedupeKey': serializer.toJson<String>(dedupeKey),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'sourceImagePath': serializer.toJson<String?>(sourceImagePath),
+      'pairedPendingId': serializer.toJson<int?>(pairedPendingId),
     };
   }
 
@@ -18114,6 +18208,7 @@ class PendingTxnRow extends DataClass implements Insertable<PendingTxnRow> {
     String? dedupeKey,
     DateTime? createdAt,
     Value<String?> sourceImagePath = const Value.absent(),
+    Value<int?> pairedPendingId = const Value.absent(),
   }) => PendingTxnRow(
     id: id ?? this.id,
     source: source ?? this.source,
@@ -18150,6 +18245,9 @@ class PendingTxnRow extends DataClass implements Insertable<PendingTxnRow> {
     sourceImagePath: sourceImagePath.present
         ? sourceImagePath.value
         : this.sourceImagePath,
+    pairedPendingId: pairedPendingId.present
+        ? pairedPendingId.value
+        : this.pairedPendingId,
   );
   PendingTxnRow copyWithCompanion(PendingTxnsCompanion data) {
     return PendingTxnRow(
@@ -18194,6 +18292,9 @@ class PendingTxnRow extends DataClass implements Insertable<PendingTxnRow> {
       sourceImagePath: data.sourceImagePath.present
           ? data.sourceImagePath.value
           : this.sourceImagePath,
+      pairedPendingId: data.pairedPendingId.present
+          ? data.pairedPendingId.value
+          : this.pairedPendingId,
     );
   }
 
@@ -18218,7 +18319,8 @@ class PendingTxnRow extends DataClass implements Insertable<PendingTxnRow> {
           ..write('createdTransactionId: $createdTransactionId, ')
           ..write('dedupeKey: $dedupeKey, ')
           ..write('createdAt: $createdAt, ')
-          ..write('sourceImagePath: $sourceImagePath')
+          ..write('sourceImagePath: $sourceImagePath, ')
+          ..write('pairedPendingId: $pairedPendingId')
           ..write(')'))
         .toString();
   }
@@ -18244,6 +18346,7 @@ class PendingTxnRow extends DataClass implements Insertable<PendingTxnRow> {
     dedupeKey,
     createdAt,
     sourceImagePath,
+    pairedPendingId,
   );
   @override
   bool operator ==(Object other) =>
@@ -18267,7 +18370,8 @@ class PendingTxnRow extends DataClass implements Insertable<PendingTxnRow> {
           other.createdTransactionId == this.createdTransactionId &&
           other.dedupeKey == this.dedupeKey &&
           other.createdAt == this.createdAt &&
-          other.sourceImagePath == this.sourceImagePath);
+          other.sourceImagePath == this.sourceImagePath &&
+          other.pairedPendingId == this.pairedPendingId);
 }
 
 class PendingTxnsCompanion extends UpdateCompanion<PendingTxnRow> {
@@ -18290,6 +18394,7 @@ class PendingTxnsCompanion extends UpdateCompanion<PendingTxnRow> {
   final Value<String> dedupeKey;
   final Value<DateTime> createdAt;
   final Value<String?> sourceImagePath;
+  final Value<int?> pairedPendingId;
   const PendingTxnsCompanion({
     this.id = const Value.absent(),
     this.source = const Value.absent(),
@@ -18310,6 +18415,7 @@ class PendingTxnsCompanion extends UpdateCompanion<PendingTxnRow> {
     this.dedupeKey = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.sourceImagePath = const Value.absent(),
+    this.pairedPendingId = const Value.absent(),
   });
   PendingTxnsCompanion.insert({
     this.id = const Value.absent(),
@@ -18331,6 +18437,7 @@ class PendingTxnsCompanion extends UpdateCompanion<PendingTxnRow> {
     required String dedupeKey,
     this.createdAt = const Value.absent(),
     this.sourceImagePath = const Value.absent(),
+    this.pairedPendingId = const Value.absent(),
   }) : source = Value(source),
        rawBody = Value(rawBody),
        sender = Value(sender),
@@ -18356,6 +18463,7 @@ class PendingTxnsCompanion extends UpdateCompanion<PendingTxnRow> {
     Expression<String>? dedupeKey,
     Expression<DateTime>? createdAt,
     Expression<String>? sourceImagePath,
+    Expression<int>? pairedPendingId,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -18378,6 +18486,7 @@ class PendingTxnsCompanion extends UpdateCompanion<PendingTxnRow> {
       if (dedupeKey != null) 'dedupe_key': dedupeKey,
       if (createdAt != null) 'created_at': createdAt,
       if (sourceImagePath != null) 'source_image_path': sourceImagePath,
+      if (pairedPendingId != null) 'paired_pending_id': pairedPendingId,
     });
   }
 
@@ -18401,6 +18510,7 @@ class PendingTxnsCompanion extends UpdateCompanion<PendingTxnRow> {
     Value<String>? dedupeKey,
     Value<DateTime>? createdAt,
     Value<String?>? sourceImagePath,
+    Value<int?>? pairedPendingId,
   }) {
     return PendingTxnsCompanion(
       id: id ?? this.id,
@@ -18422,6 +18532,7 @@ class PendingTxnsCompanion extends UpdateCompanion<PendingTxnRow> {
       dedupeKey: dedupeKey ?? this.dedupeKey,
       createdAt: createdAt ?? this.createdAt,
       sourceImagePath: sourceImagePath ?? this.sourceImagePath,
+      pairedPendingId: pairedPendingId ?? this.pairedPendingId,
     );
   }
 
@@ -18497,6 +18608,9 @@ class PendingTxnsCompanion extends UpdateCompanion<PendingTxnRow> {
     if (sourceImagePath.present) {
       map['source_image_path'] = Variable<String>(sourceImagePath.value);
     }
+    if (pairedPendingId.present) {
+      map['paired_pending_id'] = Variable<int>(pairedPendingId.value);
+    }
     return map;
   }
 
@@ -18521,7 +18635,8 @@ class PendingTxnsCompanion extends UpdateCompanion<PendingTxnRow> {
           ..write('createdTransactionId: $createdTransactionId, ')
           ..write('dedupeKey: $dedupeKey, ')
           ..write('createdAt: $createdAt, ')
-          ..write('sourceImagePath: $sourceImagePath')
+          ..write('sourceImagePath: $sourceImagePath, ')
+          ..write('pairedPendingId: $pairedPendingId')
           ..write(')'))
         .toString();
   }
@@ -45011,6 +45126,7 @@ typedef $$SettingsTableCreateCompanionBuilder =
       Value<bool> autoFetchRates,
       Value<DateTime?> lastRateFetchAt,
       Value<String> planJson,
+      Value<String> captureJson,
     });
 typedef $$SettingsTableUpdateCompanionBuilder =
     SettingsCompanion Function({
@@ -45107,6 +45223,7 @@ typedef $$SettingsTableUpdateCompanionBuilder =
       Value<bool> autoFetchRates,
       Value<DateTime?> lastRateFetchAt,
       Value<String> planJson,
+      Value<String> captureJson,
     });
 
 final class $$SettingsTableReferences
@@ -45625,6 +45742,11 @@ class $$SettingsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get captureJson => $composableBuilder(
+    column: $table.captureJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$AccountsTableFilterComposer get quickAddAccountId {
     final $$AccountsTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -46118,6 +46240,11 @@ class $$SettingsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get captureJson => $composableBuilder(
+    column: $table.captureJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$AccountsTableOrderingComposer get quickAddAccountId {
     final $$AccountsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -46594,6 +46721,11 @@ class $$SettingsTableAnnotationComposer
   GeneratedColumn<String> get planJson =>
       $composableBuilder(column: $table.planJson, builder: (column) => column);
 
+  GeneratedColumn<String> get captureJson => $composableBuilder(
+    column: $table.captureJson,
+    builder: (column) => column,
+  );
+
   $$AccountsTableAnnotationComposer get quickAddAccountId {
     final $$AccountsTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -46743,6 +46875,7 @@ class $$SettingsTableTableManager
                 Value<bool> autoFetchRates = const Value.absent(),
                 Value<DateTime?> lastRateFetchAt = const Value.absent(),
                 Value<String> planJson = const Value.absent(),
+                Value<String> captureJson = const Value.absent(),
               }) => SettingsCompanion(
                 id: id,
                 currencyCode: currencyCode,
@@ -46837,6 +46970,7 @@ class $$SettingsTableTableManager
                 autoFetchRates: autoFetchRates,
                 lastRateFetchAt: lastRateFetchAt,
                 planJson: planJson,
+                captureJson: captureJson,
               ),
           createCompanionCallback:
               ({
@@ -46937,6 +47071,7 @@ class $$SettingsTableTableManager
                 Value<bool> autoFetchRates = const Value.absent(),
                 Value<DateTime?> lastRateFetchAt = const Value.absent(),
                 Value<String> planJson = const Value.absent(),
+                Value<String> captureJson = const Value.absent(),
               }) => SettingsCompanion.insert(
                 id: id,
                 currencyCode: currencyCode,
@@ -47031,6 +47166,7 @@ class $$SettingsTableTableManager
                 autoFetchRates: autoFetchRates,
                 lastRateFetchAt: lastRateFetchAt,
                 planJson: planJson,
+                captureJson: captureJson,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -47120,6 +47256,7 @@ typedef $$PendingTxnsTableCreateCompanionBuilder =
       required String dedupeKey,
       Value<DateTime> createdAt,
       Value<String?> sourceImagePath,
+      Value<int?> pairedPendingId,
     });
 typedef $$PendingTxnsTableUpdateCompanionBuilder =
     PendingTxnsCompanion Function({
@@ -47142,6 +47279,7 @@ typedef $$PendingTxnsTableUpdateCompanionBuilder =
       Value<String> dedupeKey,
       Value<DateTime> createdAt,
       Value<String?> sourceImagePath,
+      Value<int?> pairedPendingId,
     });
 
 final class $$PendingTxnsTableReferences
@@ -47291,6 +47429,11 @@ class $$PendingTxnsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<int> get pairedPendingId => $composableBuilder(
+    column: $table.pairedPendingId,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$AccountsTableFilterComposer get matchedAccountId {
     final $$AccountsTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -47432,6 +47575,11 @@ class $$PendingTxnsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get pairedPendingId => $composableBuilder(
+    column: $table.pairedPendingId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$AccountsTableOrderingComposer get matchedAccountId {
     final $$AccountsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -47560,6 +47708,11 @@ class $$PendingTxnsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<int> get pairedPendingId => $composableBuilder(
+    column: $table.pairedPendingId,
+    builder: (column) => column,
+  );
+
   $$AccountsTableAnnotationComposer get matchedAccountId {
     final $$AccountsTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -47657,6 +47810,7 @@ class $$PendingTxnsTableTableManager
                 Value<String> dedupeKey = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<String?> sourceImagePath = const Value.absent(),
+                Value<int?> pairedPendingId = const Value.absent(),
               }) => PendingTxnsCompanion(
                 id: id,
                 source: source,
@@ -47677,6 +47831,7 @@ class $$PendingTxnsTableTableManager
                 dedupeKey: dedupeKey,
                 createdAt: createdAt,
                 sourceImagePath: sourceImagePath,
+                pairedPendingId: pairedPendingId,
               ),
           createCompanionCallback:
               ({
@@ -47699,6 +47854,7 @@ class $$PendingTxnsTableTableManager
                 required String dedupeKey,
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<String?> sourceImagePath = const Value.absent(),
+                Value<int?> pairedPendingId = const Value.absent(),
               }) => PendingTxnsCompanion.insert(
                 id: id,
                 source: source,
@@ -47719,6 +47875,7 @@ class $$PendingTxnsTableTableManager
                 dedupeKey: dedupeKey,
                 createdAt: createdAt,
                 sourceImagePath: sourceImagePath,
+                pairedPendingId: pairedPendingId,
               ),
           withReferenceMapper: (p0) => p0
               .map(
