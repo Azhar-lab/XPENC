@@ -31,9 +31,9 @@ jobs:
     env:
       BRANCH: ${{ github.ref_name }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -65,7 +65,7 @@ jobs:
       - name: Generate code
         id: codegen
         continue-on-error: true
-        run: dart run build_runner build --delete-conflicting-outputs 2>&1 | tail -n 80 | tee "$RUNNER_TEMP/log/codegen.txt"; exit ${PIPESTATUS[0]}
+        run: dart run build_runner build --force-jit --delete-conflicting-outputs 2>&1 | tail -n 80 | tee "$RUNNER_TEMP/log/codegen.txt"; exit ${PIPESTATUS[0]}
 
       - name: Commit generated files
         if: steps.codegen.outcome == 'success'
