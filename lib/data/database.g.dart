@@ -6060,6 +6060,21 @@ class $TransactionsTable extends Transactions
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _fxRateManualMeta = const VerificationMeta(
+    'fxRateManual',
+  );
+  @override
+  late final GeneratedColumn<bool> fxRateManual = GeneratedColumn<bool>(
+    'fx_rate_manual',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("fx_rate_manual" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _customIconMeta = const VerificationMeta(
     'customIcon',
   );
@@ -6098,6 +6113,7 @@ class $TransactionsTable extends Transactions
     toAmount,
     toCurrencyCode,
     toFxRateToBaseMicros,
+    fxRateManual,
     customIcon,
   ];
   @override
@@ -6266,6 +6282,15 @@ class $TransactionsTable extends Transactions
         ),
       );
     }
+    if (data.containsKey('fx_rate_manual')) {
+      context.handle(
+        _fxRateManualMeta,
+        fxRateManual.isAcceptableOrUnknown(
+          data['fx_rate_manual']!,
+          _fxRateManualMeta,
+        ),
+      );
+    }
     if (data.containsKey('custom_icon')) {
       context.handle(
         _customIconMeta,
@@ -6389,6 +6414,10 @@ class $TransactionsTable extends Transactions
         DriftSqlType.int,
         data['${effectivePrefix}to_fx_rate_to_base_micros'],
       ),
+      fxRateManual: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}fx_rate_manual'],
+      )!,
       customIcon: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}custom_icon'],
@@ -6520,6 +6549,10 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
   final String? toCurrencyCode;
   final int? toFxRateToBaseMicros;
 
+  /// Fork: the rate (and, for a transfer, the amount received) was set by
+  /// hand on this transaction. Changing the account's currency keeps it.
+  final bool fxRateManual;
+
   /// A per-transaction visual marker, independent of [categoryId] — picked
   /// from the Add/Edit screen's icon/emoji button next to the tags button.
   /// Two encodings share this one column: an Exo icons pick is
@@ -6554,6 +6587,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     this.toAmount,
     this.toCurrencyCode,
     this.toFxRateToBaseMicros,
+    required this.fxRateManual,
     this.customIcon,
   });
   @override
@@ -6628,6 +6662,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     if (!nullToAbsent || toFxRateToBaseMicros != null) {
       map['to_fx_rate_to_base_micros'] = Variable<int>(toFxRateToBaseMicros);
     }
+    map['fx_rate_manual'] = Variable<bool>(fxRateManual);
     if (!nullToAbsent || customIcon != null) {
       map['custom_icon'] = Variable<String>(customIcon);
     }
@@ -6691,6 +6726,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       toFxRateToBaseMicros: toFxRateToBaseMicros == null && nullToAbsent
           ? const Value.absent()
           : Value(toFxRateToBaseMicros),
+      fxRateManual: Value(fxRateManual),
       customIcon: customIcon == null && nullToAbsent
           ? const Value.absent()
           : Value(customIcon),
@@ -6734,6 +6770,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       toFxRateToBaseMicros: serializer.fromJson<int?>(
         json['toFxRateToBaseMicros'],
       ),
+      fxRateManual: serializer.fromJson<bool>(json['fxRateManual']),
       customIcon: serializer.fromJson<String?>(json['customIcon']),
     );
   }
@@ -6768,6 +6805,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       'toAmount': serializer.toJson<Money?>(toAmount),
       'toCurrencyCode': serializer.toJson<String?>(toCurrencyCode),
       'toFxRateToBaseMicros': serializer.toJson<int?>(toFxRateToBaseMicros),
+      'fxRateManual': serializer.toJson<bool>(fxRateManual),
       'customIcon': serializer.toJson<String?>(customIcon),
     };
   }
@@ -6798,6 +6836,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     Value<Money?> toAmount = const Value.absent(),
     Value<String?> toCurrencyCode = const Value.absent(),
     Value<int?> toFxRateToBaseMicros = const Value.absent(),
+    bool? fxRateManual,
     Value<String?> customIcon = const Value.absent(),
   }) => TransactionRow(
     id: id ?? this.id,
@@ -6839,6 +6878,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     toFxRateToBaseMicros: toFxRateToBaseMicros.present
         ? toFxRateToBaseMicros.value
         : this.toFxRateToBaseMicros,
+    fxRateManual: fxRateManual ?? this.fxRateManual,
     customIcon: customIcon.present ? customIcon.value : this.customIcon,
   );
   TransactionRow copyWithCompanion(TransactionsCompanion data) {
@@ -6890,6 +6930,9 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       toFxRateToBaseMicros: data.toFxRateToBaseMicros.present
           ? data.toFxRateToBaseMicros.value
           : this.toFxRateToBaseMicros,
+      fxRateManual: data.fxRateManual.present
+          ? data.fxRateManual.value
+          : this.fxRateManual,
       customIcon: data.customIcon.present
           ? data.customIcon.value
           : this.customIcon,
@@ -6924,6 +6967,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           ..write('toAmount: $toAmount, ')
           ..write('toCurrencyCode: $toCurrencyCode, ')
           ..write('toFxRateToBaseMicros: $toFxRateToBaseMicros, ')
+          ..write('fxRateManual: $fxRateManual, ')
           ..write('customIcon: $customIcon')
           ..write(')'))
         .toString();
@@ -6956,6 +7000,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     toAmount,
     toCurrencyCode,
     toFxRateToBaseMicros,
+    fxRateManual,
     customIcon,
   ]);
   @override
@@ -6987,6 +7032,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           other.toAmount == this.toAmount &&
           other.toCurrencyCode == this.toCurrencyCode &&
           other.toFxRateToBaseMicros == this.toFxRateToBaseMicros &&
+          other.fxRateManual == this.fxRateManual &&
           other.customIcon == this.customIcon);
 }
 
@@ -7016,6 +7062,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
   final Value<Money?> toAmount;
   final Value<String?> toCurrencyCode;
   final Value<int?> toFxRateToBaseMicros;
+  final Value<bool> fxRateManual;
   final Value<String?> customIcon;
   const TransactionsCompanion({
     this.id = const Value.absent(),
@@ -7043,6 +7090,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     this.toAmount = const Value.absent(),
     this.toCurrencyCode = const Value.absent(),
     this.toFxRateToBaseMicros = const Value.absent(),
+    this.fxRateManual = const Value.absent(),
     this.customIcon = const Value.absent(),
   });
   TransactionsCompanion.insert({
@@ -7071,6 +7119,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     this.toAmount = const Value.absent(),
     this.toCurrencyCode = const Value.absent(),
     this.toFxRateToBaseMicros = const Value.absent(),
+    this.fxRateManual = const Value.absent(),
     this.customIcon = const Value.absent(),
   }) : type = Value(type),
        amount = Value(amount),
@@ -7102,6 +7151,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     Expression<int>? toAmount,
     Expression<String>? toCurrencyCode,
     Expression<int>? toFxRateToBaseMicros,
+    Expression<bool>? fxRateManual,
     Expression<String>? customIcon,
   }) {
     return RawValuesInsertable({
@@ -7133,6 +7183,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
       if (toCurrencyCode != null) 'to_currency_code': toCurrencyCode,
       if (toFxRateToBaseMicros != null)
         'to_fx_rate_to_base_micros': toFxRateToBaseMicros,
+      if (fxRateManual != null) 'fx_rate_manual': fxRateManual,
       if (customIcon != null) 'custom_icon': customIcon,
     });
   }
@@ -7163,6 +7214,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     Value<Money?>? toAmount,
     Value<String?>? toCurrencyCode,
     Value<int?>? toFxRateToBaseMicros,
+    Value<bool>? fxRateManual,
     Value<String?>? customIcon,
   }) {
     return TransactionsCompanion(
@@ -7191,6 +7243,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
       toAmount: toAmount ?? this.toAmount,
       toCurrencyCode: toCurrencyCode ?? this.toCurrencyCode,
       toFxRateToBaseMicros: toFxRateToBaseMicros ?? this.toFxRateToBaseMicros,
+      fxRateManual: fxRateManual ?? this.fxRateManual,
       customIcon: customIcon ?? this.customIcon,
     );
   }
@@ -7285,6 +7338,9 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
         toFxRateToBaseMicros.value,
       );
     }
+    if (fxRateManual.present) {
+      map['fx_rate_manual'] = Variable<bool>(fxRateManual.value);
+    }
     if (customIcon.present) {
       map['custom_icon'] = Variable<String>(customIcon.value);
     }
@@ -7319,6 +7375,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
           ..write('toAmount: $toAmount, ')
           ..write('toCurrencyCode: $toCurrencyCode, ')
           ..write('toFxRateToBaseMicros: $toFxRateToBaseMicros, ')
+          ..write('fxRateManual: $fxRateManual, ')
           ..write('customIcon: $customIcon')
           ..write(')'))
         .toString();
@@ -12430,6 +12487,45 @@ class $SettingsTable extends Settings
         requiredDuringInsert: false,
         defaultValue: const Constant('image'),
       ).withConverter<ShareFormat>($SettingsTable.$convertershareFormat);
+  static const VerificationMeta _fxSpreadsMeta = const VerificationMeta(
+    'fxSpreads',
+  );
+  @override
+  late final GeneratedColumn<String> fxSpreads = GeneratedColumn<String>(
+    'fx_spreads',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _autoFetchRatesMeta = const VerificationMeta(
+    'autoFetchRates',
+  );
+  @override
+  late final GeneratedColumn<bool> autoFetchRates = GeneratedColumn<bool>(
+    'auto_fetch_rates',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("auto_fetch_rates" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _lastRateFetchAtMeta = const VerificationMeta(
+    'lastRateFetchAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lastRateFetchAt =
+      GeneratedColumn<DateTime>(
+        'last_rate_fetch_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -12521,6 +12617,9 @@ class $SettingsTable extends Settings
     activeModeId,
     showRunningBalance,
     shareFormat,
+    fxSpreads,
+    autoFetchRates,
+    lastRateFetchAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -13194,6 +13293,30 @@ class $SettingsTable extends Settings
         ),
       );
     }
+    if (data.containsKey('fx_spreads')) {
+      context.handle(
+        _fxSpreadsMeta,
+        fxSpreads.isAcceptableOrUnknown(data['fx_spreads']!, _fxSpreadsMeta),
+      );
+    }
+    if (data.containsKey('auto_fetch_rates')) {
+      context.handle(
+        _autoFetchRatesMeta,
+        autoFetchRates.isAcceptableOrUnknown(
+          data['auto_fetch_rates']!,
+          _autoFetchRatesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_rate_fetch_at')) {
+      context.handle(
+        _lastRateFetchAtMeta,
+        lastRateFetchAt.isAcceptableOrUnknown(
+          data['last_rate_fetch_at']!,
+          _lastRateFetchAtMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -13581,6 +13704,18 @@ class $SettingsTable extends Settings
           DriftSqlType.string,
           data['${effectivePrefix}share_format'],
         )!,
+      ),
+      fxSpreads: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}fx_spreads'],
+      )!,
+      autoFetchRates: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}auto_fetch_rates'],
+      )!,
+      lastRateFetchAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}last_rate_fetch_at'],
       ),
     );
   }
@@ -13977,7 +14112,8 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
 
   /// Settings → Notifications → "Send dues to PLANR": XPENC's upcoming dues
   /// handed to the Connector app, which passes them to PLANR as reminders
-  /// (`core/connector/dues/dues_feed.dart`). Off by default.
+  /// (`core/connector/dues/dues_feed.dart`). On by default: nothing leaves
+  /// the phone, and only PLANR can read them from Connector.
   final bool shareDuesWithPlanr;
 
   /// Extra logical pixels of bottom clearance added app-wide, on top of
@@ -14053,6 +14189,16 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
   /// What Share made last — the share screen opens on it (see
   /// [ShareFormat]).
   final ShareFormat shareFormat;
+
+  /// Fork: spread below the mid-market rate used to value foreign balances
+  /// at a buy rate, per currency, in basis points: "INR:150,USD:0".
+  final String fxSpreads;
+
+  /// Fork: fetch exchange rates once a day from the rate service.
+  final bool autoFetchRates;
+
+  /// Fork: when rates were last fetched.
+  final DateTime? lastRateFetchAt;
   const SettingRow({
     required this.id,
     required this.currencyCode,
@@ -14143,6 +14289,9 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
     this.activeModeId,
     required this.showRunningBalance,
     required this.shareFormat,
+    required this.fxSpreads,
+    required this.autoFetchRates,
+    this.lastRateFetchAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -14342,6 +14491,11 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
         $SettingsTable.$convertershareFormat.toSql(shareFormat),
       );
     }
+    map['fx_spreads'] = Variable<String>(fxSpreads);
+    map['auto_fetch_rates'] = Variable<bool>(autoFetchRates);
+    if (!nullToAbsent || lastRateFetchAt != null) {
+      map['last_rate_fetch_at'] = Variable<DateTime>(lastRateFetchAt);
+    }
     return map;
   }
 
@@ -14484,6 +14638,11 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
           : Value(activeModeId),
       showRunningBalance: Value(showRunningBalance),
       shareFormat: Value(shareFormat),
+      fxSpreads: Value(fxSpreads),
+      autoFetchRates: Value(autoFetchRates),
+      lastRateFetchAt: lastRateFetchAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastRateFetchAt),
     );
   }
 
@@ -14651,6 +14810,9 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
       shareFormat: $SettingsTable.$convertershareFormat.fromJson(
         serializer.fromJson<String>(json['shareFormat']),
       ),
+      fxSpreads: serializer.fromJson<String>(json['fxSpreads']),
+      autoFetchRates: serializer.fromJson<bool>(json['autoFetchRates']),
+      lastRateFetchAt: serializer.fromJson<DateTime?>(json['lastRateFetchAt']),
     );
   }
   @override
@@ -14792,6 +14954,9 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
       'shareFormat': serializer.toJson<String>(
         $SettingsTable.$convertershareFormat.toJson(shareFormat),
       ),
+      'fxSpreads': serializer.toJson<String>(fxSpreads),
+      'autoFetchRates': serializer.toJson<bool>(autoFetchRates),
+      'lastRateFetchAt': serializer.toJson<DateTime?>(lastRateFetchAt),
     };
   }
 
@@ -14885,6 +15050,9 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
     Value<int?> activeModeId = const Value.absent(),
     bool? showRunningBalance,
     ShareFormat? shareFormat,
+    String? fxSpreads,
+    bool? autoFetchRates,
+    Value<DateTime?> lastRateFetchAt = const Value.absent(),
   }) => SettingRow(
     id: id ?? this.id,
     currencyCode: currencyCode ?? this.currencyCode,
@@ -15001,6 +15169,11 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
     activeModeId: activeModeId.present ? activeModeId.value : this.activeModeId,
     showRunningBalance: showRunningBalance ?? this.showRunningBalance,
     shareFormat: shareFormat ?? this.shareFormat,
+    fxSpreads: fxSpreads ?? this.fxSpreads,
+    autoFetchRates: autoFetchRates ?? this.autoFetchRates,
+    lastRateFetchAt: lastRateFetchAt.present
+        ? lastRateFetchAt.value
+        : this.lastRateFetchAt,
   );
   SettingRow copyWithCompanion(SettingsCompanion data) {
     return SettingRow(
@@ -15249,6 +15422,13 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
       shareFormat: data.shareFormat.present
           ? data.shareFormat.value
           : this.shareFormat,
+      fxSpreads: data.fxSpreads.present ? data.fxSpreads.value : this.fxSpreads,
+      autoFetchRates: data.autoFetchRates.present
+          ? data.autoFetchRates.value
+          : this.autoFetchRates,
+      lastRateFetchAt: data.lastRateFetchAt.present
+          ? data.lastRateFetchAt.value
+          : this.lastRateFetchAt,
     );
   }
 
@@ -15347,7 +15527,10 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
           ..write('calendarShowsAmounts: $calendarShowsAmounts, ')
           ..write('activeModeId: $activeModeId, ')
           ..write('showRunningBalance: $showRunningBalance, ')
-          ..write('shareFormat: $shareFormat')
+          ..write('shareFormat: $shareFormat, ')
+          ..write('fxSpreads: $fxSpreads, ')
+          ..write('autoFetchRates: $autoFetchRates, ')
+          ..write('lastRateFetchAt: $lastRateFetchAt')
           ..write(')'))
         .toString();
   }
@@ -15443,6 +15626,9 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
     activeModeId,
     showRunningBalance,
     shareFormat,
+    fxSpreads,
+    autoFetchRates,
+    lastRateFetchAt,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -15539,7 +15725,10 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
           other.calendarShowsAmounts == this.calendarShowsAmounts &&
           other.activeModeId == this.activeModeId &&
           other.showRunningBalance == this.showRunningBalance &&
-          other.shareFormat == this.shareFormat);
+          other.shareFormat == this.shareFormat &&
+          other.fxSpreads == this.fxSpreads &&
+          other.autoFetchRates == this.autoFetchRates &&
+          other.lastRateFetchAt == this.lastRateFetchAt);
 }
 
 class SettingsCompanion extends UpdateCompanion<SettingRow> {
@@ -15632,6 +15821,9 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
   final Value<int?> activeModeId;
   final Value<bool> showRunningBalance;
   final Value<ShareFormat> shareFormat;
+  final Value<String> fxSpreads;
+  final Value<bool> autoFetchRates;
+  final Value<DateTime?> lastRateFetchAt;
   const SettingsCompanion({
     this.id = const Value.absent(),
     this.currencyCode = const Value.absent(),
@@ -15722,6 +15914,9 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
     this.activeModeId = const Value.absent(),
     this.showRunningBalance = const Value.absent(),
     this.shareFormat = const Value.absent(),
+    this.fxSpreads = const Value.absent(),
+    this.autoFetchRates = const Value.absent(),
+    this.lastRateFetchAt = const Value.absent(),
   });
   SettingsCompanion.insert({
     this.id = const Value.absent(),
@@ -15813,6 +16008,9 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
     this.activeModeId = const Value.absent(),
     this.showRunningBalance = const Value.absent(),
     this.shareFormat = const Value.absent(),
+    this.fxSpreads = const Value.absent(),
+    this.autoFetchRates = const Value.absent(),
+    this.lastRateFetchAt = const Value.absent(),
   });
   static Insertable<SettingRow> custom({
     Expression<int>? id,
@@ -15904,6 +16102,9 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
     Expression<int>? activeModeId,
     Expression<bool>? showRunningBalance,
     Expression<String>? shareFormat,
+    Expression<String>? fxSpreads,
+    Expression<bool>? autoFetchRates,
+    Expression<DateTime>? lastRateFetchAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -16024,6 +16225,9 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
       if (showRunningBalance != null)
         'show_running_balance': showRunningBalance,
       if (shareFormat != null) 'share_format': shareFormat,
+      if (fxSpreads != null) 'fx_spreads': fxSpreads,
+      if (autoFetchRates != null) 'auto_fetch_rates': autoFetchRates,
+      if (lastRateFetchAt != null) 'last_rate_fetch_at': lastRateFetchAt,
     });
   }
 
@@ -16117,6 +16321,9 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
     Value<int?>? activeModeId,
     Value<bool>? showRunningBalance,
     Value<ShareFormat>? shareFormat,
+    Value<String>? fxSpreads,
+    Value<bool>? autoFetchRates,
+    Value<DateTime?>? lastRateFetchAt,
   }) {
     return SettingsCompanion(
       id: id ?? this.id,
@@ -16224,6 +16431,9 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
       activeModeId: activeModeId ?? this.activeModeId,
       showRunningBalance: showRunningBalance ?? this.showRunningBalance,
       shareFormat: shareFormat ?? this.shareFormat,
+      fxSpreads: fxSpreads ?? this.fxSpreads,
+      autoFetchRates: autoFetchRates ?? this.autoFetchRates,
+      lastRateFetchAt: lastRateFetchAt ?? this.lastRateFetchAt,
     );
   }
 
@@ -16561,6 +16771,15 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
         $SettingsTable.$convertershareFormat.toSql(shareFormat.value),
       );
     }
+    if (fxSpreads.present) {
+      map['fx_spreads'] = Variable<String>(fxSpreads.value);
+    }
+    if (autoFetchRates.present) {
+      map['auto_fetch_rates'] = Variable<bool>(autoFetchRates.value);
+    }
+    if (lastRateFetchAt.present) {
+      map['last_rate_fetch_at'] = Variable<DateTime>(lastRateFetchAt.value);
+    }
     return map;
   }
 
@@ -16659,7 +16878,10 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
           ..write('calendarShowsAmounts: $calendarShowsAmounts, ')
           ..write('activeModeId: $activeModeId, ')
           ..write('showRunningBalance: $showRunningBalance, ')
-          ..write('shareFormat: $shareFormat')
+          ..write('shareFormat: $shareFormat, ')
+          ..write('fxSpreads: $fxSpreads, ')
+          ..write('autoFetchRates: $autoFetchRates, ')
+          ..write('lastRateFetchAt: $lastRateFetchAt')
           ..write(')'))
         .toString();
   }
@@ -26617,6 +26839,21 @@ class $CurrencyRatesTable extends CurrencyRates
     requiredDuringInsert: false,
     defaultValue: currentDateAndTime,
   );
+  static const VerificationMeta _isFetchedMeta = const VerificationMeta(
+    'isFetched',
+  );
+  @override
+  late final GeneratedColumn<bool> isFetched = GeneratedColumn<bool>(
+    'is_fetched',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_fetched" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -26624,6 +26861,7 @@ class $CurrencyRatesTable extends CurrencyRates
     rateToBaseMicros,
     effectiveAt,
     createdAt,
+    isFetched,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -26679,6 +26917,12 @@ class $CurrencyRatesTable extends CurrencyRates
         createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
       );
     }
+    if (data.containsKey('is_fetched')) {
+      context.handle(
+        _isFetchedMeta,
+        isFetched.isAcceptableOrUnknown(data['is_fetched']!, _isFetchedMeta),
+      );
+    }
     return context;
   }
 
@@ -26708,6 +26952,10 @@ class $CurrencyRatesTable extends CurrencyRates
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      isFetched: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_fetched'],
+      )!,
     );
   }
 
@@ -26730,12 +26978,17 @@ class CurrencyRateRow extends DataClass implements Insertable<CurrencyRateRow> {
   final int rateToBaseMicros;
   final DateTime effectiveAt;
   final DateTime createdAt;
+
+  /// Fork: true when the rate came from the daily rate service
+  /// (`lib/core/fx/rate_service.dart`), false when typed by hand.
+  final bool isFetched;
   const CurrencyRateRow({
     required this.id,
     required this.currencyCode,
     required this.rateToBaseMicros,
     required this.effectiveAt,
     required this.createdAt,
+    required this.isFetched,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -26745,6 +26998,7 @@ class CurrencyRateRow extends DataClass implements Insertable<CurrencyRateRow> {
     map['rate_to_base_micros'] = Variable<int>(rateToBaseMicros);
     map['effective_at'] = Variable<DateTime>(effectiveAt);
     map['created_at'] = Variable<DateTime>(createdAt);
+    map['is_fetched'] = Variable<bool>(isFetched);
     return map;
   }
 
@@ -26755,6 +27009,7 @@ class CurrencyRateRow extends DataClass implements Insertable<CurrencyRateRow> {
       rateToBaseMicros: Value(rateToBaseMicros),
       effectiveAt: Value(effectiveAt),
       createdAt: Value(createdAt),
+      isFetched: Value(isFetched),
     );
   }
 
@@ -26769,6 +27024,7 @@ class CurrencyRateRow extends DataClass implements Insertable<CurrencyRateRow> {
       rateToBaseMicros: serializer.fromJson<int>(json['rateToBaseMicros']),
       effectiveAt: serializer.fromJson<DateTime>(json['effectiveAt']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      isFetched: serializer.fromJson<bool>(json['isFetched']),
     );
   }
   @override
@@ -26780,6 +27036,7 @@ class CurrencyRateRow extends DataClass implements Insertable<CurrencyRateRow> {
       'rateToBaseMicros': serializer.toJson<int>(rateToBaseMicros),
       'effectiveAt': serializer.toJson<DateTime>(effectiveAt),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'isFetched': serializer.toJson<bool>(isFetched),
     };
   }
 
@@ -26789,12 +27046,14 @@ class CurrencyRateRow extends DataClass implements Insertable<CurrencyRateRow> {
     int? rateToBaseMicros,
     DateTime? effectiveAt,
     DateTime? createdAt,
+    bool? isFetched,
   }) => CurrencyRateRow(
     id: id ?? this.id,
     currencyCode: currencyCode ?? this.currencyCode,
     rateToBaseMicros: rateToBaseMicros ?? this.rateToBaseMicros,
     effectiveAt: effectiveAt ?? this.effectiveAt,
     createdAt: createdAt ?? this.createdAt,
+    isFetched: isFetched ?? this.isFetched,
   );
   CurrencyRateRow copyWithCompanion(CurrencyRatesCompanion data) {
     return CurrencyRateRow(
@@ -26809,6 +27068,7 @@ class CurrencyRateRow extends DataClass implements Insertable<CurrencyRateRow> {
           ? data.effectiveAt.value
           : this.effectiveAt,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      isFetched: data.isFetched.present ? data.isFetched.value : this.isFetched,
     );
   }
 
@@ -26819,14 +27079,21 @@ class CurrencyRateRow extends DataClass implements Insertable<CurrencyRateRow> {
           ..write('currencyCode: $currencyCode, ')
           ..write('rateToBaseMicros: $rateToBaseMicros, ')
           ..write('effectiveAt: $effectiveAt, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('isFetched: $isFetched')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, currencyCode, rateToBaseMicros, effectiveAt, createdAt);
+  int get hashCode => Object.hash(
+    id,
+    currencyCode,
+    rateToBaseMicros,
+    effectiveAt,
+    createdAt,
+    isFetched,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -26835,7 +27102,8 @@ class CurrencyRateRow extends DataClass implements Insertable<CurrencyRateRow> {
           other.currencyCode == this.currencyCode &&
           other.rateToBaseMicros == this.rateToBaseMicros &&
           other.effectiveAt == this.effectiveAt &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.isFetched == this.isFetched);
 }
 
 class CurrencyRatesCompanion extends UpdateCompanion<CurrencyRateRow> {
@@ -26844,12 +27112,14 @@ class CurrencyRatesCompanion extends UpdateCompanion<CurrencyRateRow> {
   final Value<int> rateToBaseMicros;
   final Value<DateTime> effectiveAt;
   final Value<DateTime> createdAt;
+  final Value<bool> isFetched;
   const CurrencyRatesCompanion({
     this.id = const Value.absent(),
     this.currencyCode = const Value.absent(),
     this.rateToBaseMicros = const Value.absent(),
     this.effectiveAt = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.isFetched = const Value.absent(),
   });
   CurrencyRatesCompanion.insert({
     this.id = const Value.absent(),
@@ -26857,6 +27127,7 @@ class CurrencyRatesCompanion extends UpdateCompanion<CurrencyRateRow> {
     required int rateToBaseMicros,
     required DateTime effectiveAt,
     this.createdAt = const Value.absent(),
+    this.isFetched = const Value.absent(),
   }) : currencyCode = Value(currencyCode),
        rateToBaseMicros = Value(rateToBaseMicros),
        effectiveAt = Value(effectiveAt);
@@ -26866,6 +27137,7 @@ class CurrencyRatesCompanion extends UpdateCompanion<CurrencyRateRow> {
     Expression<int>? rateToBaseMicros,
     Expression<DateTime>? effectiveAt,
     Expression<DateTime>? createdAt,
+    Expression<bool>? isFetched,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -26873,6 +27145,7 @@ class CurrencyRatesCompanion extends UpdateCompanion<CurrencyRateRow> {
       if (rateToBaseMicros != null) 'rate_to_base_micros': rateToBaseMicros,
       if (effectiveAt != null) 'effective_at': effectiveAt,
       if (createdAt != null) 'created_at': createdAt,
+      if (isFetched != null) 'is_fetched': isFetched,
     });
   }
 
@@ -26882,6 +27155,7 @@ class CurrencyRatesCompanion extends UpdateCompanion<CurrencyRateRow> {
     Value<int>? rateToBaseMicros,
     Value<DateTime>? effectiveAt,
     Value<DateTime>? createdAt,
+    Value<bool>? isFetched,
   }) {
     return CurrencyRatesCompanion(
       id: id ?? this.id,
@@ -26889,6 +27163,7 @@ class CurrencyRatesCompanion extends UpdateCompanion<CurrencyRateRow> {
       rateToBaseMicros: rateToBaseMicros ?? this.rateToBaseMicros,
       effectiveAt: effectiveAt ?? this.effectiveAt,
       createdAt: createdAt ?? this.createdAt,
+      isFetched: isFetched ?? this.isFetched,
     );
   }
 
@@ -26910,6 +27185,9 @@ class CurrencyRatesCompanion extends UpdateCompanion<CurrencyRateRow> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (isFetched.present) {
+      map['is_fetched'] = Variable<bool>(isFetched.value);
+    }
     return map;
   }
 
@@ -26920,7 +27198,8 @@ class CurrencyRatesCompanion extends UpdateCompanion<CurrencyRateRow> {
           ..write('currencyCode: $currencyCode, ')
           ..write('rateToBaseMicros: $rateToBaseMicros, ')
           ..write('effectiveAt: $effectiveAt, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('isFetched: $isFetched')
           ..write(')'))
         .toString();
   }
@@ -36671,6 +36950,7 @@ typedef $$TransactionsTableCreateCompanionBuilder =
       Value<Money?> toAmount,
       Value<String?> toCurrencyCode,
       Value<int?> toFxRateToBaseMicros,
+      Value<bool> fxRateManual,
       Value<String?> customIcon,
     });
 typedef $$TransactionsTableUpdateCompanionBuilder =
@@ -36700,6 +36980,7 @@ typedef $$TransactionsTableUpdateCompanionBuilder =
       Value<Money?> toAmount,
       Value<String?> toCurrencyCode,
       Value<int?> toFxRateToBaseMicros,
+      Value<bool> fxRateManual,
       Value<String?> customIcon,
     });
 
@@ -37106,6 +37387,11 @@ class $$TransactionsTableFilterComposer
 
   ColumnFilters<int> get toFxRateToBaseMicros => $composableBuilder(
     column: $table.toFxRateToBaseMicros,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get fxRateManual => $composableBuilder(
+    column: $table.fxRateManual,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -37550,6 +37836,11 @@ class $$TransactionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get fxRateManual => $composableBuilder(
+    column: $table.fxRateManual,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get customIcon => $composableBuilder(
     column: $table.customIcon,
     builder: (column) => ColumnOrderings(column),
@@ -37792,6 +38083,11 @@ class $$TransactionsTableAnnotationComposer
 
   GeneratedColumn<int> get toFxRateToBaseMicros => $composableBuilder(
     column: $table.toFxRateToBaseMicros,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get fxRateManual => $composableBuilder(
+    column: $table.fxRateManual,
     builder: (column) => column,
   );
 
@@ -38207,6 +38503,7 @@ class $$TransactionsTableTableManager
                 Value<Money?> toAmount = const Value.absent(),
                 Value<String?> toCurrencyCode = const Value.absent(),
                 Value<int?> toFxRateToBaseMicros = const Value.absent(),
+                Value<bool> fxRateManual = const Value.absent(),
                 Value<String?> customIcon = const Value.absent(),
               }) => TransactionsCompanion(
                 id: id,
@@ -38234,6 +38531,7 @@ class $$TransactionsTableTableManager
                 toAmount: toAmount,
                 toCurrencyCode: toCurrencyCode,
                 toFxRateToBaseMicros: toFxRateToBaseMicros,
+                fxRateManual: fxRateManual,
                 customIcon: customIcon,
               ),
           createCompanionCallback:
@@ -38263,6 +38561,7 @@ class $$TransactionsTableTableManager
                 Value<Money?> toAmount = const Value.absent(),
                 Value<String?> toCurrencyCode = const Value.absent(),
                 Value<int?> toFxRateToBaseMicros = const Value.absent(),
+                Value<bool> fxRateManual = const Value.absent(),
                 Value<String?> customIcon = const Value.absent(),
               }) => TransactionsCompanion.insert(
                 id: id,
@@ -38290,6 +38589,7 @@ class $$TransactionsTableTableManager
                 toAmount: toAmount,
                 toCurrencyCode: toCurrencyCode,
                 toFxRateToBaseMicros: toFxRateToBaseMicros,
+                fxRateManual: fxRateManual,
                 customIcon: customIcon,
               ),
           withReferenceMapper: (p0) => p0
@@ -43008,6 +43308,9 @@ typedef $$SettingsTableCreateCompanionBuilder =
       Value<int?> activeModeId,
       Value<bool> showRunningBalance,
       Value<ShareFormat> shareFormat,
+      Value<String> fxSpreads,
+      Value<bool> autoFetchRates,
+      Value<DateTime?> lastRateFetchAt,
     });
 typedef $$SettingsTableUpdateCompanionBuilder =
     SettingsCompanion Function({
@@ -43100,6 +43403,9 @@ typedef $$SettingsTableUpdateCompanionBuilder =
       Value<int?> activeModeId,
       Value<bool> showRunningBalance,
       Value<ShareFormat> shareFormat,
+      Value<String> fxSpreads,
+      Value<bool> autoFetchRates,
+      Value<DateTime?> lastRateFetchAt,
     });
 
 final class $$SettingsTableReferences
@@ -43598,6 +43904,21 @@ class $$SettingsTableFilterComposer
     builder: (column) => ColumnWithTypeConverterFilters(column),
   );
 
+  ColumnFilters<String> get fxSpreads => $composableBuilder(
+    column: $table.fxSpreads,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get autoFetchRates => $composableBuilder(
+    column: $table.autoFetchRates,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lastRateFetchAt => $composableBuilder(
+    column: $table.lastRateFetchAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$AccountsTableFilterComposer get quickAddAccountId {
     final $$AccountsTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -44071,6 +44392,21 @@ class $$SettingsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get fxSpreads => $composableBuilder(
+    column: $table.fxSpreads,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get autoFetchRates => $composableBuilder(
+    column: $table.autoFetchRates,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lastRateFetchAt => $composableBuilder(
+    column: $table.lastRateFetchAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$AccountsTableOrderingComposer get quickAddAccountId {
     final $$AccountsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -44531,6 +44867,19 @@ class $$SettingsTableAnnotationComposer
         builder: (column) => column,
       );
 
+  GeneratedColumn<String> get fxSpreads =>
+      $composableBuilder(column: $table.fxSpreads, builder: (column) => column);
+
+  GeneratedColumn<bool> get autoFetchRates => $composableBuilder(
+    column: $table.autoFetchRates,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get lastRateFetchAt => $composableBuilder(
+    column: $table.lastRateFetchAt,
+    builder: (column) => column,
+  );
+
   $$AccountsTableAnnotationComposer get quickAddAccountId {
     final $$AccountsTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -44676,6 +45025,9 @@ class $$SettingsTableTableManager
                 Value<int?> activeModeId = const Value.absent(),
                 Value<bool> showRunningBalance = const Value.absent(),
                 Value<ShareFormat> shareFormat = const Value.absent(),
+                Value<String> fxSpreads = const Value.absent(),
+                Value<bool> autoFetchRates = const Value.absent(),
+                Value<DateTime?> lastRateFetchAt = const Value.absent(),
               }) => SettingsCompanion(
                 id: id,
                 currencyCode: currencyCode,
@@ -44766,6 +45118,9 @@ class $$SettingsTableTableManager
                 activeModeId: activeModeId,
                 showRunningBalance: showRunningBalance,
                 shareFormat: shareFormat,
+                fxSpreads: fxSpreads,
+                autoFetchRates: autoFetchRates,
+                lastRateFetchAt: lastRateFetchAt,
               ),
           createCompanionCallback:
               ({
@@ -44862,6 +45217,9 @@ class $$SettingsTableTableManager
                 Value<int?> activeModeId = const Value.absent(),
                 Value<bool> showRunningBalance = const Value.absent(),
                 Value<ShareFormat> shareFormat = const Value.absent(),
+                Value<String> fxSpreads = const Value.absent(),
+                Value<bool> autoFetchRates = const Value.absent(),
+                Value<DateTime?> lastRateFetchAt = const Value.absent(),
               }) => SettingsCompanion.insert(
                 id: id,
                 currencyCode: currencyCode,
@@ -44952,6 +45310,9 @@ class $$SettingsTableTableManager
                 activeModeId: activeModeId,
                 showRunningBalance: showRunningBalance,
                 shareFormat: shareFormat,
+                fxSpreads: fxSpreads,
+                autoFetchRates: autoFetchRates,
+                lastRateFetchAt: lastRateFetchAt,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -55110,6 +55471,7 @@ typedef $$CurrencyRatesTableCreateCompanionBuilder =
       required int rateToBaseMicros,
       required DateTime effectiveAt,
       Value<DateTime> createdAt,
+      Value<bool> isFetched,
     });
 typedef $$CurrencyRatesTableUpdateCompanionBuilder =
     CurrencyRatesCompanion Function({
@@ -55118,6 +55480,7 @@ typedef $$CurrencyRatesTableUpdateCompanionBuilder =
       Value<int> rateToBaseMicros,
       Value<DateTime> effectiveAt,
       Value<DateTime> createdAt,
+      Value<bool> isFetched,
     });
 
 class $$CurrencyRatesTableFilterComposer
@@ -55151,6 +55514,11 @@ class $$CurrencyRatesTableFilterComposer
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isFetched => $composableBuilder(
+    column: $table.isFetched,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -55188,6 +55556,11 @@ class $$CurrencyRatesTableOrderingComposer
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get isFetched => $composableBuilder(
+    column: $table.isFetched,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$CurrencyRatesTableAnnotationComposer
@@ -55219,6 +55592,9 @@ class $$CurrencyRatesTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get isFetched =>
+      $composableBuilder(column: $table.isFetched, builder: (column) => column);
 }
 
 class $$CurrencyRatesTableTableManager
@@ -55257,12 +55633,14 @@ class $$CurrencyRatesTableTableManager
                 Value<int> rateToBaseMicros = const Value.absent(),
                 Value<DateTime> effectiveAt = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<bool> isFetched = const Value.absent(),
               }) => CurrencyRatesCompanion(
                 id: id,
                 currencyCode: currencyCode,
                 rateToBaseMicros: rateToBaseMicros,
                 effectiveAt: effectiveAt,
                 createdAt: createdAt,
+                isFetched: isFetched,
               ),
           createCompanionCallback:
               ({
@@ -55271,12 +55649,14 @@ class $$CurrencyRatesTableTableManager
                 required int rateToBaseMicros,
                 required DateTime effectiveAt,
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<bool> isFetched = const Value.absent(),
               }) => CurrencyRatesCompanion.insert(
                 id: id,
                 currencyCode: currencyCode,
                 rateToBaseMicros: rateToBaseMicros,
                 effectiveAt: effectiveAt,
                 createdAt: createdAt,
+                isFetched: isFetched,
               ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
