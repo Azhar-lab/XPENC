@@ -1,11 +1,11 @@
 branch: phase1/step0-setup
-commit: 25208f10bd3e84f66158f6179e0938c05d71d9bc
-run: https://github.com/Azhar-lab/XPENC/actions/runs/51347759286
-date: 2026-12-23T13:48:17Z
+commit: 305e239730713300ee9b77c2a3e7fbf29b334be7
+run: https://github.com/Azhar-lab/XPENC/actions/runs/51351035645
+date: 2026-12-23T14:04:57Z
 signing: DEBUG key (repository secrets not set)
 apk: https://github.com/Azhar-lab/XPENC/releases/download/build-phase1-step0-setup/xpenc-azhar-phase1-step0-setup.apk
 pubget: success
-codegen: failure
+codegen: success
 analyze: success
 test: success
 build: success
@@ -119,20 +119,63 @@ Got dependencies!
 Try `flutter pub outdated` for more information.
 
 ===== codegen =====
-  0s compiling builders/aot
-E 'dart compile' does not support build hooks, use 'dart build' instead.
-E Failed to compile build script. Check builder definitions and generated script .dart_tool/build/entrypoint/build.dart.
+  1s compiling builders/jit
+  2s compiling builders/jit
+  3s compiling builders/jit
+  4s compiling builders/jit
+  4s compiling builders/jit
+Running build hooks...Running build hooks...W These options have been removed and were ignored: --delete-conflicting-outputs
+  0s drift_dev on 2180 inputs; integration_test/ios_screenshots_test.dart
+  21s drift_dev on 2180 inputs: 1 output; spent 13s analyzing, 4s sdk, 3s resolving; lib/app.dart
+  22s drift_dev on 2180 inputs: 397 output; spent 14s analyzing, 4s sdk, 3s resolving; test/dashboard_spending_empty_test.dart
+  26s drift_dev on 2180 inputs: 541 output; spent 17s analyzing, 4s sdk, 4s resolving; tool/l10n/wrap_strings.dart
+  27s drift_dev on 2180 inputs: 547 output; spent 18s analyzing, 4s sdk, 4s resolving; lib/core/app_icons.dart
+  44s drift_dev on 2180 inputs: 646 output, 16 no-op; spent 35s analyzing, 4s sdk, 4s resolving; lib/data/mode_providers.dart
+  61s drift_dev on 2180 inputs: 650 output, 16 no-op; spent 51s analyzing, 4s sdk, 4s resolving, 1s building; lib/features/about/about_screen.dart
+  62s drift_dev on 2180 inputs: 1071 output, 20 no-op; spent 52s analyzing, 4s sdk, 4s resolving, 2s building; integration_test/ios_screenshots_test.dart.types.temp.dart
+W drift_dev on lib/data/database.dart:
+  Duplicate orderings/filters detected for field "modesRefs" on table "$AccountsTable". Filter and orderings for this field wont be generated. Use the @ReferenceName() annotation to resolve this issue. See https://drift.simonbinder.eu/docs/manager/#name-clashes for more information
+W drift_dev on lib/data/database.dart:
+  Duplicate orderings/filters detected for field "modesRefs" on table "$AccountsTable". Filter and orderings for this field wont be generated. Use the @ReferenceName() annotation to resolve this issue. See https://drift.simonbinder.eu/docs/manager/#name-clashes for more information
+W drift_dev on lib/data/database.dart:
+  Duplicate orderings/filters detected for field "recurringRulesRefs" on table "$AccountsTable". Filter and orderings for this field wont be generated. Use the @ReferenceName() annotation to resolve this issue. See https://drift.simonbinder.eu/docs/manager/#name-clashes for more information
+W drift_dev on lib/data/database.dart:
+  Duplicate orderings/filters detected for field "recurringRulesRefs" on table "$AccountsTable". Filter and orderings for this field wont be generated. Use the @ReferenceName() annotation to resolve this issue. See https://drift.simonbinder.eu/docs/manager/#name-clashes for more information
+W drift_dev on lib/data/database.dart:
+  Duplicate orderings/filters detected for field "transactionsRefs" on table "$AccountsTable". Filter and orderings for this field wont be generated. Use the @ReferenceName() annotation to resolve this issue. See https://drift.simonbinder.eu/docs/manager/#name-clashes for more information
+W drift_dev on lib/data/database.dart:
+  Duplicate orderings/filters detected for field "transactionsRefs" on table "$AccountsTable". Filter and orderings for this field wont be generated. Use the @ReferenceName() annotation to resolve this issue. See https://drift.simonbinder.eu/docs/manager/#name-clashes for more information
+W drift_dev on lib/data/database.dart:
+  Duplicate orderings/filters detected for field "transactionTemplatesRefs" on table "$AccountsTable". Filter and orderings for this field wont be generated. Use the @ReferenceName() annotation to resolve this issue. See https://drift.simonbinder.eu/docs/manager/#name-clashes for more information
+W drift_dev on lib/data/database.dart:
+  Duplicate orderings/filters detected for field "transactionTemplatesRefs" on table "$AccountsTable". Filter and orderings for this field wont be generated. Use the @ReferenceName() annotation to resolve this issue. See https://drift.simonbinder.eu/docs/manager/#name-clashes for more information
+W drift_dev on lib/data/database.dart:
+  Duplicate orderings/filters detected for field "budgetsRefs" on table "$CategoriesTable". Filter and orderings for this field wont be generated. Use the @ReferenceName() annotation to resolve this issue. See https://drift.simonbinder.eu/docs/manager/#name-clashes for more information
+W drift_dev on lib/data/database.dart:
+  Duplicate orderings/filters detected for field "budgetsRefs" on table "$CategoriesTable". Filter and orderings for this field wont be generated. Use the @ReferenceName() annotation to resolve this issue. See https://drift.simonbinder.eu/docs/manager/#name-clashes for more information
+W drift_dev on lib/data/database.dart:
+  Duplicate orderings/filters detected for field "transactionLinksRefs" on table "$TransactionsTable". Filter and orderings for this field wont be generated. Use the @ReferenceName() annotation to resolve this issue. See https://drift.simonbinder.eu/docs/manager/#name-clashes for more information
+W drift_dev on lib/data/database.dart:
+  Duplicate orderings/filters detected for field "transactionLinksRefs" on table "$TransactionsTable". Filter and orderings for this field wont be generated. Use the @ReferenceName() annotation to resolve this issue. See https://drift.simonbinder.eu/docs/manager/#name-clashes for more information
+  64s drift_dev on 2180 inputs: 116 skipped, 1072 output, 135 no-op; spent 52s analyzing, 4s sdk, 4s resolving, 4s building; lib/data/database.dart.types.temp.dart
+  65s drift_dev on 2180 inputs: 246 skipped, 1072 output, 267 no-op; spent 52s analyzing, 4s building, 4s sdk, 4s resolving; lib/features/savings/archived_goals_loans_screen.dart.types.temp.dart
+  66s drift_dev on 2180 inputs: 381 skipped, 1072 output, 402 no-op; spent 52s analyzing, 5s building, 4s sdk, 4s resolving; test/contacts_access_test.dart.types.temp.dart
+  67s drift_dev on 2180 inputs: 522 skipped, 1072 output, 543 no-op; spent 52s analyzing, 6s building, 4s sdk, 4s resolving; test/unlock_method_test.dart.types.temp.dart
+  67s drift_dev on 2180 inputs: 544 skipped, 1072 output, 564 no-op; spent 52s analyzing, 6s building, 4s sdk, 4s resolving
+  0s source_gen:combining_builder on 1090 inputs; integration_test/ios_screenshots_test.dart
+  0s source_gen:combining_builder on 1090 inputs: 544 skipped, 1 output, 545 no-op
+  Built with build_runner/jit in 73s; wrote 1074 outputs.
 
 ===== analyze =====
 
 ===== test =====
-1659:Backup encryption setting not read: UnimplementedError: getApplicationSupportPath() has not been implemented.
-3876:06:49 +1936: All tests passed!
-06:46 +1932: /home/runner/work/XPENC/XPENC/test/modes_v2_screens_test.dart: a mode card switches it on
-06:47 +1933: /home/runner/work/XPENC/XPENC/test/modes_v2_screens_test.dart: the summary tells the trip back
-06:47 +1934: /home/runner/work/XPENC/XPENC/test/person_photo_test.dart: storeFile copies the picked image into app storage, keeping its extension
-06:47 +1935: /home/runner/work/XPENC/XPENC/test/person_photo_test.dart: Add photo picks from the gallery and Save keeps it
-06:49 +1936: All tests passed!
+3229:Backup encryption setting not read: UnimplementedError: getApplicationSupportPath() has not been implemented.
+3880:05:37 +1936: All tests passed!
+05:31 +1932: /home/runner/work/XPENC/XPENC/test/glass_top_bar_test.dart: the month button turns the tab bar into the month picker, and picking a month folds it back
+05:32 +1933: /home/runner/work/XPENC/XPENC/test/glass_top_bar_test.dart: the month button turns the tab bar into the month picker, and picking a month folds it back
+05:34 +1934: /home/runner/work/XPENC/XPENC/test/glass_top_bar_test.dart: the month button turns the tab bar into the month picker, and picking a month folds it back
+05:34 +1935: /home/runner/work/XPENC/XPENC/test/glass_top_bar_test.dart: Persons: the title stays small in the bar with the switch right under it, the pages scroll up under both, and New group sits above the tab bar
+05:37 +1936: All tests passed!
 
 ===== build =====
 Running Gradle task 'assembleRelease'...                        
@@ -166,5 +209,5 @@ Installing CMake 3.22.1 in /usr/local/lib/android/sdk/cmake/3.22.1
 Note: /home/runner/work/XPENC/XPENC/packages/flutter_tesseract_ocr_floss/android/src/main/java/io/paratoner/flutter_tesseract_ocr/FlutterTesseractOcrPlugin.java uses or overrides a deprecated API.
 Note: Recompile with -Xlint:deprecation for details.
 Caught exception: Already watching path: /home/runner/work/XPENC/XPENC/android
-Running Gradle task 'assembleRelease'...                          410.9s
+Running Gradle task 'assembleRelease'...                          347.4s
 ✓ Built build/app/outputs/flutter-apk/app-arm64-v8a-release.apk (42.5MB)
