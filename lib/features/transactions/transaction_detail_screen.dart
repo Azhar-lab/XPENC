@@ -255,10 +255,6 @@ class _TransactionView extends ConsumerWidget {
                     _valueText(context, tr('Posted by "{0}"', [rule.name])),
                   ),
                 ],
-                if (t.type == TxType.expense) ...[
-                  _divider(theme),
-                  _ClaimRow(transaction: t),
-                ],
                 _divider(theme),
                 _TagsRow(transaction: t, tags: tags),
                 _divider(theme),
@@ -267,6 +263,11 @@ class _TransactionView extends ConsumerWidget {
                 _detailRow(context, tr('Note'), _valueText(context, noteText)),
                 _divider(theme),
                 _NctRow(transaction: t),
+                // Fork: last, so the rows above keep their places.
+                if (t.type == TxType.expense) ...[
+                  _divider(theme),
+                  _ClaimRow(transaction: t),
+                ],
               ],
             ),
           ),

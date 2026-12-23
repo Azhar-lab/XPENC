@@ -113,6 +113,7 @@ class MoreScreen extends ConsumerWidget {
           tr('Claims'),
           route: '/more/claims',
           subtitle: tr('Work expenses to submit and receive'),
+          module: 'auto',
         ),
         _Item(
           Icons.autorenew_rounded,
@@ -160,6 +161,7 @@ class MoreScreen extends ConsumerWidget {
           tr('Analysis'),
           route: '/more/analysis',
           subtitle: tr('Month analysis and Plan, as in Tracker v2'),
+          module: 'stats',
         ),
         _Item(
           Icons.calendar_month_outlined,

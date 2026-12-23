@@ -107,9 +107,6 @@ class CurrencySettingsScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 20),
-          _sectionLabel(theme, tr('Automatic rates')),
-          const _AutoRatesCard(),
-          const SizedBox(height: 20),
           _sectionLabel(theme, tr('Custom currencies')),
           AppCard(
             child: Column(
@@ -157,6 +154,10 @@ class CurrencySettingsScreen extends ConsumerWidget {
               ],
             ),
           ),
+          // Fork: below the upstream sections, which keep their places.
+          const SizedBox(height: 20),
+          _sectionLabel(theme, tr('Automatic rates')),
+          const _AutoRatesCard(),
         ],
       ),
     );

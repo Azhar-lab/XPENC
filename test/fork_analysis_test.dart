@@ -134,9 +134,9 @@ void main() {
       expect(d2.otherGroceries, const Money(1200));
       expect(d2.other, const Money(1200));
 
-      // Included days: 35, 12, 20, 200 -> Q1 17, Q3 76.25 (quartiles rule).
+      // Included days 12, 20, 35, 200 -> Q1 18, Q3 76.25 (QUARTILE.INC).
       expect(a.band.days, 4);
-      expect(a.band.q1, closeTo(17, 1e-9));
+      expect(a.band.q1, closeTo(18, 1e-9));
       expect(a.band.q3, closeTo(76.25, 1e-9));
       expect(a.upperOutliers.single.date, DateTime(2026, 12, 4));
       expect(a.lowerOutliers.single.date, DateTime(2026, 12, 2));
