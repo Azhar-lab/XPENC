@@ -32,6 +32,7 @@ void main() {
         updatedAt: DateTime(2026, 1, 1),
         needsAmountReview: false,
         isNct: false,
+        fxRateManual: false,
       );
       expect(row.baseAmount, const Money(50000));
     });
@@ -47,6 +48,7 @@ void main() {
         updatedAt: DateTime(2026, 1, 1),
         needsAmountReview: false,
         isNct: false,
+        fxRateManual: false,
         currencyCode: 'USD',
         fxRateToBaseMicros: 83120000,
       );

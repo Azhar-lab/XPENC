@@ -49,6 +49,8 @@ void main() {
     }) => SettingRow(
       id: 1,
       currencyCode: 'INR',
+      fxSpreads: '',
+      autoFetchRates: true,
       budgetStartDay: 1,
       onboarded: true,
       autoApprove: false,

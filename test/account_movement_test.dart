@@ -19,6 +19,7 @@ TransactionRow _transfer({
   updatedAt: DateTime(2026, 1, 1),
   needsAmountReview: false,
   isNct: false,
+  fxRateManual: false,
   toAmount: toAmount,
 );
 
