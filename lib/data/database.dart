@@ -254,6 +254,9 @@ List<int>? parseBudgetAlertLevels(String? stored) {
     CategoryTemplateItems,
     TransactionTemplates,
     TransactionTemplateTags,
+    ClaimLocations,
+    NolRates,
+    ClaimBatches,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -308,7 +311,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 106;
+  int get schemaVersion => 107;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -318,6 +321,7 @@ class AppDatabase extends _$AppDatabase {
       await _createSharedEntryIndexes();
       await _seed();
       await _seedSenderRules();
+      await seedClaimDefaults();
     },
     onUpgrade: (m, from, to) async {
       if (from < 2) {
@@ -1015,6 +1019,20 @@ class AppDatabase extends _$AppDatabase {
         await _addColumnIfMissing(m, settings, settings.autoFetchRates);
         await _addColumnIfMissing(m, settings, settings.lastRateFetchAt);
       }
+      if (from < 107) {
+        // Fork, Phase 1: the claim tracker.
+        await _addColumnIfMissing(m, categories, categories.claimDefault);
+        await _addColumnIfMissing(m, categories, categories.claimCap);
+        await _addColumnIfMissing(m, categories, categories.nolApplies);
+        await _addColumnIfMissing(m, transactions, transactions.claimable);
+        await _addColumnIfMissing(m, transactions, transactions.claimLocationId);
+        await _addColumnIfMissing(m, transactions, transactions.claimStatus);
+        await _addColumnIfMissing(m, transactions, transactions.claimBatchId);
+        await m.createTable(claimLocations);
+        await m.createTable(nolRates);
+        await m.createTable(claimBatches);
+        await seedClaimDefaults();
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -1552,6 +1570,10 @@ class AppDatabase extends _$AppDatabase {
   /// expenses, so "Clear all data" died on `DELETE FROM categories`.
   @visibleForTesting
   List<TableInfo> get ledgerTablesChildrenFirst => [
+    // Fork: no foreign keys on the claim tables; cleared with the ledger.
+    nolRates,
+    claimBatches,
+    claimLocations,
     budgetAlerts,
     pendingTxns,
     merchantRules,
@@ -4102,6 +4124,301 @@ class AppDatabase extends _$AppDatabase {
       }
     });
   }
+
+
+  // ── Fork: claim tracker ───────────────────────────────────────────────────
+
+  /// Fork: the starting claim set-up — four locations with their Nol fares,
+  /// and the claim flags on "… - Claimable" categories. Only fills what is
+  /// missing: locations when there are none, category flags when no
+  /// category carries any yet. Safe to call again.
+  Future<void> seedClaimDefaults() async {
+    if ((await select(claimLocations).get()).isEmpty) {
+      Future<int> place(String name, int order, {bool unmarked = false}) =>
+          into(claimLocations).insert(
+            ClaimLocationsCompanion.insert(
+              name: name,
+              sortOrder: Value(order),
+              isUnmarked: Value(unmarked),
+            ),
+          );
+      Future<void> fare(int loc, int fils, DateTime from) =>
+          into(nolRates).insert(
+            NolRatesCompanion.insert(
+              locationId: loc,
+              amount: Money(fils),
+              effectiveFrom: from,
+            ),
+          );
+      final start = DateTime(2000);
+      final alQuoz = await place('Al Quoz Industrial 4', 0);
+      await fare(alQuoz, 750, start);
+      await fare(alQuoz, 300, DateTime(2026, 9, 21));
+      final dip = await place('DIP 2', 1);
+      await fare(dip, 750, start);
+      final barsha = await place('Al Barsha 1', 2);
+      await fare(barsha, 0, start);
+      final unmarked = await place('Not marked', 3, unmarked: true);
+      await fare(unmarked, 750, start);
+    }
+    final cats = await select(categories).get();
+    final anyFlag = cats.any(
+      (c) => c.claimDefault || c.nolApplies || c.claimCap != null,
+    );
+    if (anyFlag) return;
+    for (final c in cats) {
+      final name = c.name.toLowerCase();
+      if (!name.contains('claimable')) continue;
+      await (update(categories)..where((r) => r.id.equals(c.id))).write(
+        CategoriesCompanion(
+          claimDefault: const Value(true),
+          nolApplies: Value(name.startsWith('taxi')),
+          claimCap: Value(name.startsWith('food') ? const Money(2000) : null),
+        ),
+      );
+    }
+  }
+
+  /// Expenses that may be claims: marked claimable, or in a category that
+  /// is claimable by default and not excluded. `claim_math.dart` decides.
+  Stream<List<TransactionRow>> watchClaimCandidates() {
+    final defaultCategories = selectOnly(categories)
+      ..addColumns([categories.id])
+      ..where(categories.claimDefault.equals(true));
+    return (select(transactions)..where(
+          (t) =>
+              t.type.equalsValue(TxType.expense) &
+              (t.claimable.equals(true) |
+                  (t.claimable.isNull() &
+                      t.categoryId.isInQuery(defaultCategories))),
+        ))
+        .watch();
+  }
+
+  /// Every category, archived ones too — claims keep their category name.
+  Stream<List<CategoryRow>> watchAllCategories() =>
+      select(categories).watch();
+
+  Stream<List<ClaimLocationRow>> watchClaimLocations() =>
+      (select(claimLocations)..orderBy([
+            (l) => OrderingTerm(expression: l.sortOrder),
+            (l) => OrderingTerm(expression: l.id),
+          ]))
+          .watch();
+
+  Stream<List<NolRateRow>> watchNolRates() =>
+      (select(nolRates)..orderBy([
+            (r) => OrderingTerm(expression: r.effectiveFrom),
+          ]))
+          .watch();
+
+  Stream<List<ClaimBatchRow>> watchClaimBatches() =>
+      (select(claimBatches)..orderBy([
+            (b) => OrderingTerm(
+              expression: b.submittedOn,
+              mode: OrderingMode.desc,
+            ),
+          ]))
+          .watch();
+
+  Future<int> addClaimLocation(String name) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) throw ArgumentError(tr('Give the place a name.'));
+    final count = (await select(claimLocations).get()).length;
+    return into(claimLocations).insert(
+      ClaimLocationsCompanion.insert(name: trimmed, sortOrder: Value(count)),
+    );
+  }
+
+  Future<void> renameClaimLocation(int id, String name) {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) throw ArgumentError(tr('Give the place a name.'));
+    return (update(claimLocations)..where((l) => l.id.equals(id))).write(
+      ClaimLocationsCompanion(name: Value(trimmed)),
+    );
+  }
+
+  Future<void> setClaimLocationArchived(int id, bool archived) =>
+      (update(claimLocations)..where((l) => l.id.equals(id))).write(
+        ClaimLocationsCompanion(isArchived: Value(archived)),
+      );
+
+  /// A new Nol fare for [locationId] from [from] on. Earlier trips keep the
+  /// fare that applied on their date.
+  Future<int> addNolRate(int locationId, Money amount, DateTime from) {
+    if (amount.isNegative) throw ArgumentError(tr('The fare cannot be negative.'));
+    return into(nolRates).insert(
+      NolRatesCompanion.insert(
+        locationId: locationId,
+        amount: amount,
+        effectiveFrom: DateTime(from.year, from.month, from.day),
+      ),
+    );
+  }
+
+  Future<void> deleteNolRate(int id) =>
+      (delete(nolRates)..where((r) => r.id.equals(id))).go();
+
+  /// Category claim settings: claimable by default, a cap per claim, and
+  /// whether a Nol fare comes with each trip.
+  Future<void> setCategoryClaim(
+    int categoryId, {
+    required bool claimDefault,
+    required Money? claimCap,
+    required bool nolApplies,
+  }) => (update(categories)..where((c) => c.id.equals(categoryId))).write(
+    CategoriesCompanion(
+      claimDefault: Value(claimDefault),
+      claimCap: Value(claimCap),
+      nolApplies: Value(nolApplies),
+    ),
+  );
+
+  /// One transaction's claim details. [claimable]: true / false, or null to
+  /// follow the category. [locationId]: null clears it ("Not marked").
+  Future<void> setTransactionClaim(
+    int id, {
+    required bool? claimable,
+    required int? locationId,
+  }) => (update(transactions)..where((t) => t.id.equals(id))).write(
+    TransactionsCompanion(
+      claimable: Value(claimable),
+      claimLocationId: Value(locationId),
+    ),
+  );
+
+  /// Sets the location of several trips at once.
+  Future<void> setClaimLocation(List<int> ids, int? locationId) =>
+      (update(transactions)..where((t) => t.id.isIn(ids))).write(
+        TransactionsCompanion(claimLocationId: Value(locationId)),
+      );
+
+  /// Submits [ids] as one claim: a new batch with [reference] (the ERPNext
+  /// number), each item marked submitted. Returns the batch id.
+  Future<int> submitClaims(
+    List<int> ids, {
+    String? reference,
+    DateTime? on,
+  }) {
+    if (ids.isEmpty) throw ArgumentError(tr('Pick at least one item.'));
+    return transaction(() async {
+      final ref = reference?.trim();
+      final batch = await into(claimBatches).insert(
+        ClaimBatchesCompanion.insert(
+          submittedOn: on ?? DateTime.now(),
+          reference: Value(ref == null || ref.isEmpty ? null : ref),
+        ),
+      );
+      await (update(transactions)..where((t) => t.id.isIn(ids))).write(
+        TransactionsCompanion(
+          claimStatus: const Value(ClaimStatus.submitted),
+          claimBatchId: Value(batch),
+        ),
+      );
+      return batch;
+    });
+  }
+
+  /// Marks every item of [batchId] received on [on].
+  Future<void> markClaimBatchReceived(int batchId, {DateTime? on}) =>
+      transaction(() async {
+        await (update(claimBatches)..where((b) => b.id.equals(batchId))).write(
+          ClaimBatchesCompanion(receivedOn: Value(on ?? DateTime.now())),
+        );
+        await (update(transactions)
+              ..where((t) => t.claimBatchId.equals(batchId)))
+            .write(
+              const TransactionsCompanion(
+                claimStatus: Value(ClaimStatus.received),
+              ),
+            );
+      });
+
+  /// Puts [ids] back to "To submit" (a mistake, or a claim sent back).
+  /// A batch left with no items is removed.
+  Future<void> unsubmitClaims(List<int> ids) => transaction(() async {
+    final batches = {
+      for (final t in await (select(
+        transactions,
+      )..where((t) => t.id.isIn(ids))).get())
+        if (t.claimBatchId != null) t.claimBatchId!,
+    };
+    await (update(transactions)..where((t) => t.id.isIn(ids))).write(
+      const TransactionsCompanion(
+        claimStatus: Value(ClaimStatus.none),
+        claimBatchId: Value(null),
+      ),
+    );
+    for (final b in batches) {
+      final left = await (select(
+        transactions,
+      )..where((t) => t.claimBatchId.equals(b))).get();
+      if (left.isEmpty) {
+        await (delete(claimBatches)..where((r) => r.id.equals(b))).go();
+      }
+    }
+  });
+
+  /// One-off import of claim status from Tracker v2. Each row: transaction
+  /// id ("ref"), "submitted" / "received" / "none", an optional location
+  /// name and ERPNext reference. Submitted items sharing a reference share
+  /// a batch. Unknown ids and location names are skipped and counted.
+  Future<({int applied, int skipped})> importClaimStatus(
+    List<Map<String, Object?>> rows,
+  ) => transaction(() async {
+    final locations = {
+      for (final l in await select(claimLocations).get())
+        l.name.toLowerCase(): l.id,
+    };
+    final batchByRef = <String, int>{};
+    var applied = 0;
+    var skipped = 0;
+    for (final row in rows) {
+      final id = row['ref'] is int ? row['ref'] as int : int.tryParse('${row['ref']}');
+      final tx = id == null
+          ? null
+          : await (select(
+              transactions,
+            )..where((t) => t.id.equals(id))).getSingleOrNull();
+      if (tx == null) {
+        skipped++;
+        continue;
+      }
+      final status = ClaimStatus.values.asNameMap()['${row['status']}'] ??
+          ClaimStatus.none;
+      final locName = '${row['location'] ?? ''}'.trim().toLowerCase();
+      final locId = locName.isEmpty ? null : locations[locName];
+      int? batch;
+      if (status != ClaimStatus.none) {
+        final key = '${row['reference'] ?? ''}'.trim();
+        batch = batchByRef[key];
+        if (batch == null) {
+          batch = await into(claimBatches).insert(
+            ClaimBatchesCompanion.insert(
+              submittedOn: tx.date,
+              reference: Value(key.isEmpty ? null : key),
+              receivedOn: Value(status == ClaimStatus.received ? tx.date : null),
+            ),
+          );
+          batchByRef[key] = batch;
+        }
+      }
+      await (update(transactions)..where((t) => t.id.equals(tx.id))).write(
+        TransactionsCompanion(
+          claimStatus: Value(status),
+          claimBatchId: Value(batch),
+          claimLocationId: locId == null
+              ? const Value.absent()
+              : Value(locId),
+          claimable: row['claimable'] == false
+              ? const Value(false)
+              : const Value.absent(),
+        ),
+      );
+      applied++;
+    }
+    return (applied: applied, skipped: skipped);
+  });
 
   // ── Currency rates ───────────────────────────────────────────────────────
 
@@ -9475,6 +9792,9 @@ class AppDatabase extends _$AppDatabase {
       // and resets the budget-alert dedupe (re-firing alerts already seen).
       'pendingTxns': (await select(pendingTxns).get()).map(m).toList(),
       'budgetAlerts': (await select(budgetAlerts).get()).map(m).toList(),
+      'claimLocations': (await select(claimLocations).get()).map(m).toList(),
+      'nolRates': (await select(nolRates).get()).map(m).toList(),
+      'claimBatches': (await select(claimBatches).get()).map(m).toList(),
       'settings': (await select(
         settings,
       ).get()).map(m).map(_withoutDeviceLock).toList(),
@@ -9685,6 +10005,9 @@ class AppDatabase extends _$AppDatabase {
       await load(transactionSplits, 'transactionSplits');
       await load(transactionLinks, 'transactionLinks');
       await load(shoppingItems, 'shoppingItems');
+      await load(claimLocations, 'claimLocations');
+      await load(nolRates, 'nolRates');
+      await load(claimBatches, 'claimBatches');
       await load(settings, 'settings');
 
       if (localTheme != null) {
@@ -9715,6 +10038,8 @@ class AppDatabase extends _$AppDatabase {
     await recalculateBalances();
     // A backup from before 1.6.5 carries loan accounts but no loan rows.
     await repairLoansWithoutDetails();
+    // Fork: an upstream XPENC backup has no claim tables.
+    if (data['claimLocations'] == null) await seedClaimDefaults();
 
     if ((await select(settings).get()).isEmpty) {
       await into(settings).insert(const SettingsCompanion());

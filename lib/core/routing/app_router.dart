@@ -85,6 +85,8 @@ import '../../features/settings/quick_actions_settings_screen.dart';
 import '../../features/settings/security_privacy_settings_screen.dart';
 import '../../features/settings/settings_screen.dart';
 import '../../features/settings/widgets_screen.dart';
+import '../../features/claims/claim_places_screen.dart';
+import '../../features/claims/claims_screen.dart';
 import '../../features/shopping/shopping_list_screen.dart';
 import '../../features/shopping/shopping_lists_screen.dart';
 import '../../features/tags/tag_groups_screen.dart';
@@ -538,6 +540,19 @@ final appRouter = GoRouter(
                       builder: (_, state) => AutoRuleDetailScreen(
                         ruleId: int.parse(state.pathParameters['id']!),
                       ),
+                    ),
+                  ],
+                ),
+                // Fork: the claim tracker.
+                GoRoute(
+                  path: 'claims',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, _) => const ClaimsScreen(),
+                  routes: [
+                    GoRoute(
+                      path: 'places',
+                      parentNavigatorKey: _rootKey,
+                      builder: (_, _) => const ClaimPlacesScreen(),
                     ),
                   ],
                 ),

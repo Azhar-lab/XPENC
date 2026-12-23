@@ -58,6 +58,73 @@ class _CategoryDetailScreenState extends ConsumerState<CategoryDetailScreen>
     with TxSelection {
   CategoryRange _range = CategoryRange.thisMonth;
 
+  /// Fork: whether this category's expenses are work claims by default,
+  /// the most one claim pays back, and whether a trip adds a Nol fare.
+  Future<void> _claimSettings(CategoryRow category) async {
+    var claimDefault = category.claimDefault;
+    var nol = category.nolApplies;
+    final cap = TextEditingController(
+      text: category.claimCap == null
+          ? ''
+          : category.claimCap!.rupees.toStringAsFixed(2),
+    );
+    final ok = await showAppDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          title: const Tr('Claim settings'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AppSwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: claimDefault,
+                onChanged: (v) => setState(() => claimDefault = v),
+                title: const Tr('Claimable by default'),
+              ),
+              AppSwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: nol,
+                onChanged: (v) => setState(() => nol = v),
+                title: const Tr('Add a Metro Nol fare per trip'),
+              ),
+              TextField(
+                controller: cap,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: InputDecoration(
+                  labelText: tr('Most one claim pays back'),
+                  hintText: tr('Blank = the full amount'),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Tr('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Tr('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok != true) return;
+    final capText = cap.text.trim();
+    await ref
+        .read(dbProvider)
+        .setCategoryClaim(
+          category.id,
+          claimDefault: claimDefault,
+          claimCap: capText.isEmpty ? null : Money.tryParse(capText),
+          nolApplies: nol,
+        );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -122,8 +189,15 @@ class _CategoryDetailScreenState extends ConsumerState<CategoryDetailScreen>
               PopupMenuButton<String>(
                 tooltip: tr('More'),
                 icon: const AppIcon(Icons.more_vert_rounded),
-                onSelected: (_) => _delete(category),
+                onSelected: (v) => v == 'claims'
+                    ? _claimSettings(category)
+                    : _delete(category),
                 itemBuilder: (_) => [
+                  if (!isIncome)
+                    PopupMenuItem(
+                      value: 'claims',
+                      child: Text(tr('Claim settings')),
+                    ),
                   PopupMenuItem(
                     value: 'delete',
                     child: Text(

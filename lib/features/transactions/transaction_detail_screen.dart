@@ -19,6 +19,8 @@ import '../../data/modes_db.dart';
 import '../../data/providers.dart';
 import '../../data/tables.dart';
 import '../auto/recurring_rule_sheet.dart';
+import '../claims/claims_providers.dart';
+import '../claims/claims_screen.dart';
 import '../modes/mode_widgets.dart';
 import '../share/share_flows.dart';
 import '../tags/tag_picker_sheet.dart';
@@ -252,6 +254,10 @@ class _TransactionView extends ConsumerWidget {
                     tr('Auto'),
                     _valueText(context, tr('Posted by "{0}"', [rule.name])),
                   ),
+                ],
+                if (t.type == TxType.expense) ...[
+                  _divider(theme),
+                  _ClaimRow(transaction: t),
                 ],
                 _divider(theme),
                 _TagsRow(transaction: t, tags: tags),
@@ -1363,6 +1369,54 @@ class _FxDialogState extends State<_FxDialog> {
         ),
         FilledButton(onPressed: _save, child: const Tr('Save')),
       ],
+    );
+  }
+}
+
+
+/// Fork: whether this expense is a work claim, where it stands, and its
+/// place — tap to change (see the Claims screen).
+class _ClaimRow extends ConsumerWidget {
+  const _ClaimRow({required this.transaction});
+
+  final TransactionRow transaction;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = transaction;
+    final item = ref
+        .watch(claimItemsProvider)
+        ?.where((i) => i.transaction.id == t.id)
+        .firstOrNull;
+    final String text;
+    if (item == null) {
+      text = tr('Not a claim · tap to claim');
+    } else {
+      final status = switch (item.status) {
+        ClaimStatus.none => tr('To submit'),
+        ClaimStatus.submitted => tr('Submitted'),
+        ClaimStatus.received => tr('Received'),
+      };
+      final place = (item.category?.nolApplies ?? false)
+          ? ' · ${item.location?.name ?? tr('Not marked')}'
+          : '';
+      text = '$status · ${MoneyFormat.bare(item.total)}$place';
+    }
+    return InkWell(
+      onTap: () async {
+        if (item == null) {
+          await ref
+              .read(dbProvider)
+              .setTransactionClaim(
+                t.id,
+                claimable: true,
+                locationId: t.claimLocationId,
+              );
+          return;
+        }
+        if (context.mounted) await showClaimSheet(context, ref, item);
+      },
+      child: _detailRow(context, tr('Claim'), _valueText(context, text)),
     );
   }
 }

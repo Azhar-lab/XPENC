@@ -109,6 +109,12 @@ class MoreScreen extends ConsumerWidget {
       // What runs, and what you're working towards.
       _Group(tr('Plan & Automate'), [
         _Item(
+          Icons.receipt_long_outlined,
+          tr('Claims'),
+          route: '/more/claims',
+          subtitle: tr('Work expenses to submit and receive'),
+        ),
+        _Item(
           Icons.autorenew_rounded,
           tr('Auto'),
           route: '/more/auto',

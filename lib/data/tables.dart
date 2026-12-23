@@ -184,6 +184,10 @@ enum WeekStart { sunday, monday }
 /// PDF. The share screen opens on whichever was sent last.
 enum ShareFormat { image, pdf }
 
+/// Fork: where a work expense claim stands. `none` = not submitted yet
+/// (it is "To submit" whenever the transaction is claimable).
+enum ClaimStatus { none, submitted, received }
+
 /// Where a [Modes] row is in its life: set up but not started, ON (exactly
 /// one at a time — see [Settings.activeModeId]), or over. An ended mode can
 /// be started again.
@@ -365,6 +369,17 @@ class Categories extends Table {
   /// still names its transactions everywhere. Null for every everyday
   /// category.
   IntColumn get modeId => integer().nullable().references(Modes, #id)();
+
+  /// Fork: transactions in this category are work claims by default.
+  BoolColumn get claimDefault => boolean().withDefault(const Constant(false))();
+
+  /// Fork: the most a single claim in this category pays back (food: 20.00).
+  /// Null = the full amount.
+  IntColumn get claimCap => integer().map(const MoneyConverter()).nullable()();
+
+  /// Fork: a claim in this category also claims a Metro Nol fare for the
+  /// trip, at the rate of its location (taxis).
+  BoolColumn get nolApplies => boolean().withDefault(const Constant(false))();
 }
 
 /// A currency the person made themselves, for one the app doesn't list.
@@ -527,6 +542,21 @@ class Transactions extends Table {
   TextColumn get toCurrencyCode =>
       text().withLength(min: 3, max: 3).nullable()();
   IntColumn get toFxRateToBaseMicros => integer().nullable()();
+
+  /// Fork: whether this is a work claim. Null = follow the category's
+  /// [Categories.claimDefault]; false excludes one item from claims.
+  BoolColumn get claimable => boolean().nullable()();
+
+  /// Fork: where the trip went (a [ClaimLocations] id) — decides the Nol
+  /// fare. Null = "Not marked".
+  IntColumn get claimLocationId => integer().nullable()();
+
+  /// Fork: submitted / received, see [ClaimStatus].
+  TextColumn get claimStatus =>
+      textEnum<ClaimStatus>().withDefault(const Constant('none'))();
+
+  /// Fork: the [ClaimBatches] row this was submitted in.
+  IntColumn get claimBatchId => integer().nullable()();
 
   /// Fork: the rate (and, for a transfer, the amount received) was set by
   /// hand on this transaction. Changing the account's currency keeps it.
@@ -2074,4 +2104,40 @@ class TransactionLinks extends Table {
 
   @override
   Set<Column> get primaryKey => {transactionAId, transactionBId};
+}
+
+
+/// Fork: places a work trip goes to — each with its own Metro Nol fare
+/// history in [NolRates]. One row is the "Not marked" fallback.
+@DataClassName('ClaimLocationRow')
+class ClaimLocations extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text().withLength(min: 1, max: 40)();
+
+  /// The fallback used for a trip with no location set.
+  BoolColumn get isUnmarked => boolean().withDefault(const Constant(false))();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+  BoolColumn get isArchived => boolean().withDefault(const Constant(false))();
+}
+
+/// Fork: the Metro Nol fare claimed per trip to a [ClaimLocations] place,
+/// from [effectiveFrom] on. The newest row on or before a trip's date wins.
+@DataClassName('NolRateRow')
+class NolRates extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get locationId => integer()();
+  IntColumn get amount => integer().map(const MoneyConverter())();
+  DateTimeColumn get effectiveFrom => dateTime()();
+}
+
+/// Fork: one submitted expense claim (an ERPNext Expense Claim).
+@DataClassName('ClaimBatchRow')
+class ClaimBatches extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  DateTimeColumn get submittedOn => dateTime()();
+
+  /// The ERPNext reference, e.g. HR-EXP-2026-00091.
+  TextColumn get reference => text().nullable()();
+  DateTimeColumn get receivedOn => dateTime().nullable()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
