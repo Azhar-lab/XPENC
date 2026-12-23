@@ -3048,6 +3048,15 @@ class $CategoriesTable extends Categories
     defaultValue: const Constant(false),
   );
   @override
+  late final GeneratedColumnWithTypeConverter<CategoryNature?, String> nature =
+      GeneratedColumn<String>(
+        'nature',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<CategoryNature?>($CategoriesTable.$converternaturen);
+  @override
   List<GeneratedColumn> get $columns => [
     id,
     name,
@@ -3061,6 +3070,7 @@ class $CategoriesTable extends Categories
     claimDefault,
     claimCap,
     nolApplies,
+    nature,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3201,6 +3211,12 @@ class $CategoriesTable extends Categories
         DriftSqlType.bool,
         data['${effectivePrefix}nol_applies'],
       )!,
+      nature: $CategoriesTable.$converternaturen.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}nature'],
+        ),
+      ),
     );
   }
 
@@ -3214,6 +3230,10 @@ class $CategoriesTable extends Categories
   static TypeConverter<Money, int> $converterclaimCap = const MoneyConverter();
   static TypeConverter<Money?, int?> $converterclaimCapn =
       NullAwareTypeConverter.wrap($converterclaimCap);
+  static JsonTypeConverter2<CategoryNature, String, String> $converternature =
+      const EnumNameConverter<CategoryNature>(CategoryNature.values);
+  static JsonTypeConverter2<CategoryNature?, String?, String?>
+  $converternaturen = JsonTypeConverter2.asNullable($converternature);
 }
 
 class CategoryRow extends DataClass implements Insertable<CategoryRow> {
@@ -3252,6 +3272,9 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
   /// Fork: a claim in this category also claims a Metro Nol fare for the
   /// trip, at the rate of its location (taxis).
   final bool nolApplies;
+
+  /// Fork: see [CategoryNature]. Null = everyday.
+  final CategoryNature? nature;
   const CategoryRow({
     required this.id,
     required this.name,
@@ -3265,6 +3288,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
     required this.claimDefault,
     this.claimCap,
     required this.nolApplies,
+    this.nature,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3293,6 +3317,11 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
       );
     }
     map['nol_applies'] = Variable<bool>(nolApplies);
+    if (!nullToAbsent || nature != null) {
+      map['nature'] = Variable<String>(
+        $CategoriesTable.$converternaturen.toSql(nature),
+      );
+    }
     return map;
   }
 
@@ -3316,6 +3345,9 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
           ? const Value.absent()
           : Value(claimCap),
       nolApplies: Value(nolApplies),
+      nature: nature == null && nullToAbsent
+          ? const Value.absent()
+          : Value(nature),
     );
   }
 
@@ -3339,6 +3371,9 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
       claimDefault: serializer.fromJson<bool>(json['claimDefault']),
       claimCap: serializer.fromJson<Money?>(json['claimCap']),
       nolApplies: serializer.fromJson<bool>(json['nolApplies']),
+      nature: $CategoriesTable.$converternaturen.fromJson(
+        serializer.fromJson<String?>(json['nature']),
+      ),
     );
   }
   @override
@@ -3359,6 +3394,9 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
       'claimDefault': serializer.toJson<bool>(claimDefault),
       'claimCap': serializer.toJson<Money?>(claimCap),
       'nolApplies': serializer.toJson<bool>(nolApplies),
+      'nature': serializer.toJson<String?>(
+        $CategoriesTable.$converternaturen.toJson(nature),
+      ),
     };
   }
 
@@ -3375,6 +3413,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
     bool? claimDefault,
     Value<Money?> claimCap = const Value.absent(),
     bool? nolApplies,
+    Value<CategoryNature?> nature = const Value.absent(),
   }) => CategoryRow(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -3388,6 +3427,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
     claimDefault: claimDefault ?? this.claimDefault,
     claimCap: claimCap.present ? claimCap.value : this.claimCap,
     nolApplies: nolApplies ?? this.nolApplies,
+    nature: nature.present ? nature.value : this.nature,
   );
   CategoryRow copyWithCompanion(CategoriesCompanion data) {
     return CategoryRow(
@@ -3411,6 +3451,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
       nolApplies: data.nolApplies.present
           ? data.nolApplies.value
           : this.nolApplies,
+      nature: data.nature.present ? data.nature.value : this.nature,
     );
   }
 
@@ -3428,7 +3469,8 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
           ..write('modeId: $modeId, ')
           ..write('claimDefault: $claimDefault, ')
           ..write('claimCap: $claimCap, ')
-          ..write('nolApplies: $nolApplies')
+          ..write('nolApplies: $nolApplies, ')
+          ..write('nature: $nature')
           ..write(')'))
         .toString();
   }
@@ -3447,6 +3489,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
     claimDefault,
     claimCap,
     nolApplies,
+    nature,
   );
   @override
   bool operator ==(Object other) =>
@@ -3463,7 +3506,8 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
           other.modeId == this.modeId &&
           other.claimDefault == this.claimDefault &&
           other.claimCap == this.claimCap &&
-          other.nolApplies == this.nolApplies);
+          other.nolApplies == this.nolApplies &&
+          other.nature == this.nature);
 }
 
 class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
@@ -3479,6 +3523,7 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
   final Value<bool> claimDefault;
   final Value<Money?> claimCap;
   final Value<bool> nolApplies;
+  final Value<CategoryNature?> nature;
   const CategoriesCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
@@ -3492,6 +3537,7 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
     this.claimDefault = const Value.absent(),
     this.claimCap = const Value.absent(),
     this.nolApplies = const Value.absent(),
+    this.nature = const Value.absent(),
   });
   CategoriesCompanion.insert({
     this.id = const Value.absent(),
@@ -3506,6 +3552,7 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
     this.claimDefault = const Value.absent(),
     this.claimCap = const Value.absent(),
     this.nolApplies = const Value.absent(),
+    this.nature = const Value.absent(),
   }) : name = Value(name),
        kind = Value(kind),
        colorValue = Value(colorValue),
@@ -3523,6 +3570,7 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
     Expression<bool>? claimDefault,
     Expression<int>? claimCap,
     Expression<bool>? nolApplies,
+    Expression<String>? nature,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -3537,6 +3585,7 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
       if (claimDefault != null) 'claim_default': claimDefault,
       if (claimCap != null) 'claim_cap': claimCap,
       if (nolApplies != null) 'nol_applies': nolApplies,
+      if (nature != null) 'nature': nature,
     });
   }
 
@@ -3553,6 +3602,7 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
     Value<bool>? claimDefault,
     Value<Money?>? claimCap,
     Value<bool>? nolApplies,
+    Value<CategoryNature?>? nature,
   }) {
     return CategoriesCompanion(
       id: id ?? this.id,
@@ -3567,6 +3617,7 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
       claimDefault: claimDefault ?? this.claimDefault,
       claimCap: claimCap ?? this.claimCap,
       nolApplies: nolApplies ?? this.nolApplies,
+      nature: nature ?? this.nature,
     );
   }
 
@@ -3613,6 +3664,11 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
     if (nolApplies.present) {
       map['nol_applies'] = Variable<bool>(nolApplies.value);
     }
+    if (nature.present) {
+      map['nature'] = Variable<String>(
+        $CategoriesTable.$converternaturen.toSql(nature.value),
+      );
+    }
     return map;
   }
 
@@ -3630,7 +3686,8 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
           ..write('modeId: $modeId, ')
           ..write('claimDefault: $claimDefault, ')
           ..write('claimCap: $claimCap, ')
-          ..write('nolApplies: $nolApplies')
+          ..write('nolApplies: $nolApplies, ')
+          ..write('nature: $nature')
           ..write(')'))
         .toString();
   }
@@ -12915,6 +12972,18 @@ class $SettingsTable extends Settings
         type: DriftSqlType.dateTime,
         requiredDuringInsert: false,
       );
+  static const VerificationMeta _planJsonMeta = const VerificationMeta(
+    'planJson',
+  );
+  @override
+  late final GeneratedColumn<String> planJson = GeneratedColumn<String>(
+    'plan_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -13009,6 +13078,7 @@ class $SettingsTable extends Settings
     fxSpreads,
     autoFetchRates,
     lastRateFetchAt,
+    planJson,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -13706,6 +13776,12 @@ class $SettingsTable extends Settings
         ),
       );
     }
+    if (data.containsKey('plan_json')) {
+      context.handle(
+        _planJsonMeta,
+        planJson.isAcceptableOrUnknown(data['plan_json']!, _planJsonMeta),
+      );
+    }
     return context;
   }
 
@@ -14106,6 +14182,10 @@ class $SettingsTable extends Settings
         DriftSqlType.dateTime,
         data['${effectivePrefix}last_rate_fetch_at'],
       ),
+      planJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}plan_json'],
+      )!,
     );
   }
 
@@ -14588,6 +14668,11 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
 
   /// Fork: when rates were last fetched.
   final DateTime? lastRateFetchAt;
+
+  /// Fork: Analysis and Plan inputs as JSON (normal income, averaging
+  /// window, buffer, goals, commitments, excluded names, outlier rule) —
+  /// see lib/features/analysis/plan_settings.dart. Empty = the defaults.
+  final String planJson;
   const SettingRow({
     required this.id,
     required this.currencyCode,
@@ -14681,6 +14766,7 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
     required this.fxSpreads,
     required this.autoFetchRates,
     this.lastRateFetchAt,
+    required this.planJson,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -14885,6 +14971,7 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
     if (!nullToAbsent || lastRateFetchAt != null) {
       map['last_rate_fetch_at'] = Variable<DateTime>(lastRateFetchAt);
     }
+    map['plan_json'] = Variable<String>(planJson);
     return map;
   }
 
@@ -15032,6 +15119,7 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
       lastRateFetchAt: lastRateFetchAt == null && nullToAbsent
           ? const Value.absent()
           : Value(lastRateFetchAt),
+      planJson: Value(planJson),
     );
   }
 
@@ -15202,6 +15290,7 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
       fxSpreads: serializer.fromJson<String>(json['fxSpreads']),
       autoFetchRates: serializer.fromJson<bool>(json['autoFetchRates']),
       lastRateFetchAt: serializer.fromJson<DateTime?>(json['lastRateFetchAt']),
+      planJson: serializer.fromJson<String>(json['planJson']),
     );
   }
   @override
@@ -15346,6 +15435,7 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
       'fxSpreads': serializer.toJson<String>(fxSpreads),
       'autoFetchRates': serializer.toJson<bool>(autoFetchRates),
       'lastRateFetchAt': serializer.toJson<DateTime?>(lastRateFetchAt),
+      'planJson': serializer.toJson<String>(planJson),
     };
   }
 
@@ -15442,6 +15532,7 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
     String? fxSpreads,
     bool? autoFetchRates,
     Value<DateTime?> lastRateFetchAt = const Value.absent(),
+    String? planJson,
   }) => SettingRow(
     id: id ?? this.id,
     currencyCode: currencyCode ?? this.currencyCode,
@@ -15563,6 +15654,7 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
     lastRateFetchAt: lastRateFetchAt.present
         ? lastRateFetchAt.value
         : this.lastRateFetchAt,
+    planJson: planJson ?? this.planJson,
   );
   SettingRow copyWithCompanion(SettingsCompanion data) {
     return SettingRow(
@@ -15818,6 +15910,7 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
       lastRateFetchAt: data.lastRateFetchAt.present
           ? data.lastRateFetchAt.value
           : this.lastRateFetchAt,
+      planJson: data.planJson.present ? data.planJson.value : this.planJson,
     );
   }
 
@@ -15919,7 +16012,8 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
           ..write('shareFormat: $shareFormat, ')
           ..write('fxSpreads: $fxSpreads, ')
           ..write('autoFetchRates: $autoFetchRates, ')
-          ..write('lastRateFetchAt: $lastRateFetchAt')
+          ..write('lastRateFetchAt: $lastRateFetchAt, ')
+          ..write('planJson: $planJson')
           ..write(')'))
         .toString();
   }
@@ -16018,6 +16112,7 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
     fxSpreads,
     autoFetchRates,
     lastRateFetchAt,
+    planJson,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -16117,7 +16212,8 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
           other.shareFormat == this.shareFormat &&
           other.fxSpreads == this.fxSpreads &&
           other.autoFetchRates == this.autoFetchRates &&
-          other.lastRateFetchAt == this.lastRateFetchAt);
+          other.lastRateFetchAt == this.lastRateFetchAt &&
+          other.planJson == this.planJson);
 }
 
 class SettingsCompanion extends UpdateCompanion<SettingRow> {
@@ -16213,6 +16309,7 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
   final Value<String> fxSpreads;
   final Value<bool> autoFetchRates;
   final Value<DateTime?> lastRateFetchAt;
+  final Value<String> planJson;
   const SettingsCompanion({
     this.id = const Value.absent(),
     this.currencyCode = const Value.absent(),
@@ -16306,6 +16403,7 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
     this.fxSpreads = const Value.absent(),
     this.autoFetchRates = const Value.absent(),
     this.lastRateFetchAt = const Value.absent(),
+    this.planJson = const Value.absent(),
   });
   SettingsCompanion.insert({
     this.id = const Value.absent(),
@@ -16400,6 +16498,7 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
     this.fxSpreads = const Value.absent(),
     this.autoFetchRates = const Value.absent(),
     this.lastRateFetchAt = const Value.absent(),
+    this.planJson = const Value.absent(),
   });
   static Insertable<SettingRow> custom({
     Expression<int>? id,
@@ -16494,6 +16593,7 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
     Expression<String>? fxSpreads,
     Expression<bool>? autoFetchRates,
     Expression<DateTime>? lastRateFetchAt,
+    Expression<String>? planJson,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -16617,6 +16717,7 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
       if (fxSpreads != null) 'fx_spreads': fxSpreads,
       if (autoFetchRates != null) 'auto_fetch_rates': autoFetchRates,
       if (lastRateFetchAt != null) 'last_rate_fetch_at': lastRateFetchAt,
+      if (planJson != null) 'plan_json': planJson,
     });
   }
 
@@ -16713,6 +16814,7 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
     Value<String>? fxSpreads,
     Value<bool>? autoFetchRates,
     Value<DateTime?>? lastRateFetchAt,
+    Value<String>? planJson,
   }) {
     return SettingsCompanion(
       id: id ?? this.id,
@@ -16823,6 +16925,7 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
       fxSpreads: fxSpreads ?? this.fxSpreads,
       autoFetchRates: autoFetchRates ?? this.autoFetchRates,
       lastRateFetchAt: lastRateFetchAt ?? this.lastRateFetchAt,
+      planJson: planJson ?? this.planJson,
     );
   }
 
@@ -17169,6 +17272,9 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
     if (lastRateFetchAt.present) {
       map['last_rate_fetch_at'] = Variable<DateTime>(lastRateFetchAt.value);
     }
+    if (planJson.present) {
+      map['plan_json'] = Variable<String>(planJson.value);
+    }
     return map;
   }
 
@@ -17270,7 +17376,8 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
           ..write('shareFormat: $shareFormat, ')
           ..write('fxSpreads: $fxSpreads, ')
           ..write('autoFetchRates: $autoFetchRates, ')
-          ..write('lastRateFetchAt: $lastRateFetchAt')
+          ..write('lastRateFetchAt: $lastRateFetchAt, ')
+          ..write('planJson: $planJson')
           ..write(')'))
         .toString();
   }
@@ -34443,6 +34550,7 @@ typedef $$CategoriesTableCreateCompanionBuilder =
       Value<bool> claimDefault,
       Value<Money?> claimCap,
       Value<bool> nolApplies,
+      Value<CategoryNature?> nature,
     });
 typedef $$CategoriesTableUpdateCompanionBuilder =
     CategoriesCompanion Function({
@@ -34458,6 +34566,7 @@ typedef $$CategoriesTableUpdateCompanionBuilder =
       Value<bool> claimDefault,
       Value<Money?> claimCap,
       Value<bool> nolApplies,
+      Value<CategoryNature?> nature,
     });
 
 final class $$CategoriesTableReferences
@@ -34877,6 +34986,12 @@ class $$CategoriesTableFilterComposer
   ColumnFilters<bool> get nolApplies => $composableBuilder(
     column: $table.nolApplies,
     builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<CategoryNature?, CategoryNature, String>
+  get nature => $composableBuilder(
+    column: $table.nature,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
   );
 
   $$ModesTableFilterComposer get modeId {
@@ -35342,6 +35457,11 @@ class $$CategoriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get nature => $composableBuilder(
+    column: $table.nature,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ModesTableOrderingComposer get modeId {
     final $$ModesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -35415,6 +35535,9 @@ class $$CategoriesTableAnnotationComposer
     column: $table.nolApplies,
     builder: (column) => column,
   );
+
+  GeneratedColumnWithTypeConverter<CategoryNature?, String> get nature =>
+      $composableBuilder(column: $table.nature, builder: (column) => column);
 
   $$ModesTableAnnotationComposer get modeId {
     final $$ModesTableAnnotationComposer composer = $composerBuilder(
@@ -35875,6 +35998,7 @@ class $$CategoriesTableTableManager
                 Value<bool> claimDefault = const Value.absent(),
                 Value<Money?> claimCap = const Value.absent(),
                 Value<bool> nolApplies = const Value.absent(),
+                Value<CategoryNature?> nature = const Value.absent(),
               }) => CategoriesCompanion(
                 id: id,
                 name: name,
@@ -35888,6 +36012,7 @@ class $$CategoriesTableTableManager
                 claimDefault: claimDefault,
                 claimCap: claimCap,
                 nolApplies: nolApplies,
+                nature: nature,
               ),
           createCompanionCallback:
               ({
@@ -35903,6 +36028,7 @@ class $$CategoriesTableTableManager
                 Value<bool> claimDefault = const Value.absent(),
                 Value<Money?> claimCap = const Value.absent(),
                 Value<bool> nolApplies = const Value.absent(),
+                Value<CategoryNature?> nature = const Value.absent(),
               }) => CategoriesCompanion.insert(
                 id: id,
                 name: name,
@@ -35916,6 +36042,7 @@ class $$CategoriesTableTableManager
                 claimDefault: claimDefault,
                 claimCap: claimCap,
                 nolApplies: nolApplies,
+                nature: nature,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -44883,6 +45010,7 @@ typedef $$SettingsTableCreateCompanionBuilder =
       Value<String> fxSpreads,
       Value<bool> autoFetchRates,
       Value<DateTime?> lastRateFetchAt,
+      Value<String> planJson,
     });
 typedef $$SettingsTableUpdateCompanionBuilder =
     SettingsCompanion Function({
@@ -44978,6 +45106,7 @@ typedef $$SettingsTableUpdateCompanionBuilder =
       Value<String> fxSpreads,
       Value<bool> autoFetchRates,
       Value<DateTime?> lastRateFetchAt,
+      Value<String> planJson,
     });
 
 final class $$SettingsTableReferences
@@ -45491,6 +45620,11 @@ class $$SettingsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get planJson => $composableBuilder(
+    column: $table.planJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$AccountsTableFilterComposer get quickAddAccountId {
     final $$AccountsTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -45979,6 +46113,11 @@ class $$SettingsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get planJson => $composableBuilder(
+    column: $table.planJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$AccountsTableOrderingComposer get quickAddAccountId {
     final $$AccountsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -46452,6 +46591,9 @@ class $$SettingsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get planJson =>
+      $composableBuilder(column: $table.planJson, builder: (column) => column);
+
   $$AccountsTableAnnotationComposer get quickAddAccountId {
     final $$AccountsTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -46600,6 +46742,7 @@ class $$SettingsTableTableManager
                 Value<String> fxSpreads = const Value.absent(),
                 Value<bool> autoFetchRates = const Value.absent(),
                 Value<DateTime?> lastRateFetchAt = const Value.absent(),
+                Value<String> planJson = const Value.absent(),
               }) => SettingsCompanion(
                 id: id,
                 currencyCode: currencyCode,
@@ -46693,6 +46836,7 @@ class $$SettingsTableTableManager
                 fxSpreads: fxSpreads,
                 autoFetchRates: autoFetchRates,
                 lastRateFetchAt: lastRateFetchAt,
+                planJson: planJson,
               ),
           createCompanionCallback:
               ({
@@ -46792,6 +46936,7 @@ class $$SettingsTableTableManager
                 Value<String> fxSpreads = const Value.absent(),
                 Value<bool> autoFetchRates = const Value.absent(),
                 Value<DateTime?> lastRateFetchAt = const Value.absent(),
+                Value<String> planJson = const Value.absent(),
               }) => SettingsCompanion.insert(
                 id: id,
                 currencyCode: currencyCode,
@@ -46885,6 +47030,7 @@ class $$SettingsTableTableManager
                 fxSpreads: fxSpreads,
                 autoFetchRates: autoFetchRates,
                 lastRateFetchAt: lastRateFetchAt,
+                planJson: planJson,
               ),
           withReferenceMapper: (p0) => p0
               .map(
