@@ -1,0 +1,396 @@
+branch: phase1/step3-analysis
+commit: 1fe0b5f23fdea739a001771c2ac996e2f76b98dc
+run: https://github.com/Azhar-lab/XPENC/actions/runs/51355699378
+date: 2026-12-23T14:27:19Z
+signing: DEBUG key (repository secrets not set)
+pubget: success
+codegen: success
+analyze: failure
+test: failure
+build: failure
+
+===== pubget =====
+Resolving dependencies...
+Downloading packages...
+  _fe_analyzer_shared 93.0.0 (112.0.0 available)
+  analyzer 10.0.1 (14.8.0 available)
+  archive 4.0.9 (4.8.0 available)
+  bidi 2.0.13 (3.0.1 available)
+  build 4.0.7 (5.0.0 available)
+  build_config 1.3.1 (1.4.0 available)
+  build_daemon 4.1.2 (4.1.7 available)
+  build_runner 2.15.1 (2.17.2 available)
+  built_collection 5.1.1 (6.0.0 available)
+  built_value 8.12.6 (8.13.1 available)
+! characters 1.4.0 (overridden) (1.4.1 available)
+  cli_util 0.4.2 (0.6.2 available)
+  clock 1.1.2 (1.1.3 available)
+  code_assets 1.2.1 (2.2.0 available)
+  cross_file 0.3.5+4 (0.4.1 available)
+  crypto 3.0.7 (3.0.8 available)
+  csv 8.0.0 (8.1.0 available)
+  cupertino_icons 1.0.9 (2.0.0 available)
+  dart_style 3.1.7 (3.1.14 available)
+  dbus 0.7.14 (0.8.1 available)
+  drift 2.31.0 (2.36.0 available)
+  drift_dev 2.31.0 (2.36.0 available)
+  drift_flutter 0.2.8 (0.3.1 available)
+  equatable 2.1.0 (3.0.0 available)
+  file_picker 8.3.7 (13.6.3 available)
+  file_selector_macos 0.9.5+1 (0.9.5+2 available)
+  fl_chart 1.2.0 (1.3.2 available)
+  flutter_contacts 2.1.0 (2.6.4 available)
+  flutter_local_notifications 22.0.1 (23.2.0 available)
+  flutter_local_notifications_linux 8.0.1 (9.0.0 available)
+  flutter_local_notifications_platform_interface 12.0.0 (13.0.0 available)
+  flutter_local_notifications_web 1.0.0 (2.1.1 available)
+  flutter_local_notifications_windows 3.1.1 (4.1.0 available)
+  flutter_riverpod 2.6.1 (3.5.0 available)
+  flutter_slidable 4.0.3 (5.2.0 available)
+  glob 2.1.3 (2.2.0 available)
+  go_router 17.3.0 (18.2.1 available)
+  home_widget 0.9.3 (0.11.0 available)
+  hooks 2.0.2 (2.2.0 available)
+  http 1.6.0 (1.7.0 available)
+  http_multi_server 3.2.2 (3.2.3 available)
+  http_parser 4.1.2 (4.1.3 available)
+  image 4.8.0 (4.14.0 available)
+  image_picker 1.2.3 (1.2.4 available)
+! image_picker_android 0.8.13+17 (overridden) (0.8.13+25 available)
+  image_picker_ios 0.8.13+7 (0.8.13+16 available)
+  image_picker_platform_interface 2.11.1 (2.11.2 available)
+  io 1.0.5 (1.1.0 available)
+  jni 1.0.0 (1.3.0 available)
+  jni_flutter 1.0.1 (1.1.1 available)
+  local_auth 3.0.2 (3.0.4 available)
+  local_auth_android 2.0.8 (2.4.0 available)
+  local_auth_darwin 2.0.3 (2.2.0 available)
+  local_auth_windows 2.0.1 (2.0.2 available)
+! matcher 0.12.17 (overridden) (0.12.20 available)
+! material_color_utilities 0.11.1 (overridden) (0.13.1 available)
+! meta 1.17.0 (overridden) (1.19.0 available)
+  mime 2.0.0 (2.1.0 available)
+  objective_c 9.4.1 (9.6.4 available)
+  otp 3.1.3 (3.2.1 available)
+  package_config 2.2.0 (3.0.0 available)
+  path_provider 2.1.6 (2.1.7 available)
+  path_provider_android 2.3.1 (2.3.2 available)
+  path_provider_foundation 2.6.0 (2.6.1 available)
+  path_provider_linux 2.2.2 (2.2.3 available)
+  path_provider_windows 2.3.0 (2.3.1 available)
+  pdf 3.12.0 (3.14.0 available)
+  petitparser 7.0.2 (7.3.0 available)
+  platform 3.1.6 (3.2.0 available)
+  pool 1.5.2 (1.5.3 available)
+  posix 6.5.2 (6.5.4 available)
+  pub_semver 2.2.0 (2.2.1 available)
+  pubspec_parse 1.5.0 (1.7.0 available)
+  qr 3.0.2 (4.0.1 available)
+  receive_sharing_intent 1.8.1 (1.9.0 available)
+  record_use 0.6.0 (1.1.1 available)
+  riverpod 2.6.1 (3.5.0 available)
+  share_plus 12.0.2 (13.3.1 available)
+  share_plus_platform_interface 6.1.0 (7.2.0 available)
+  shelf 1.4.2 (1.4.3 available)
+  source_gen 4.2.3 (4.3.1 available)
+  sqlite3 2.9.4 (3.9.3 available)
+  sqlite3_flutter_libs 0.5.42 (0.6.0+eol available)
+  sqlparser 0.43.1 (0.46.0 available)
+  stack_trace 1.12.1 (1.12.2 available)
+  stream_transform 2.1.1 (2.1.2 available)
+! test_api 0.7.7 (overridden) (0.7.16 available)
+  timezone 0.11.1 (0.11.2 available)
+  url_launcher 6.3.2 (6.3.3 available)
+  url_launcher_android 6.3.30 (6.3.35 available)
+  url_launcher_ios 6.4.1 (6.4.2 available)
+  url_launcher_linux 3.2.2 (3.2.3 available)
+  url_launcher_macos 3.2.5 (3.2.6 available)
+  url_launcher_windows 3.1.5 (3.1.7 available)
+  uuid 4.5.3 (4.7.0 available)
+! vector_math 2.2.0 (overridden) (2.4.4 available)
+  vm_service 15.2.0 (15.4.0 available)
+  web 1.1.1 (1.1.2 available)
+  win32 5.15.0 (6.4.0 available)
+  xml 6.6.1 (7.2.0 available)
+  yaml 3.1.3 (3.1.4 available)
+Got dependencies!
+101 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+
+===== codegen =====
+  1s compiling builders/jit
+  2s compiling builders/jit
+  3s compiling builders/jit
+  4s compiling builders/jit
+Running build hooks...Running build hooks...W These options have been removed and were ignored: --delete-conflicting-outputs
+  0s drift_dev on 2232 inputs; integration_test/ios_screenshots_test.dart
+  21s drift_dev on 2232 inputs: 1 output; spent 14s analyzing, 4s sdk, 3s resolving; lib/app.dart
+  22s drift_dev on 2232 inputs: 384 output; spent 15s analyzing, 4s sdk, 3s resolving; test/classic_brisk_test.dart
+  26s drift_dev on 2232 inputs: 554 output; spent 18s analyzing, 4s sdk, 4s resolving; tool/l10n/wrap_strings.dart
+  27s drift_dev on 2232 inputs: 558 output; spent 19s analyzing, 4s resolving, 4s sdk; integration_test/ios_screenshots_test.dart
+  48s drift_dev on 2232 inputs: 660 output, 16 no-op; spent 39s analyzing, 4s resolving, 4s sdk, 1s building; lib/data/mode_providers.dart
+  67s drift_dev on 2232 inputs: 664 output, 16 no-op; spent 58s analyzing, 4s resolving, 4s sdk, 1s building; lib/features/about/about_screen.dart
+  68s drift_dev on 2232 inputs: 1097 output, 20 no-op; spent 58s analyzing, 4s resolving, 4s sdk, 2s building; integration_test/ios_screenshots_test.dart.types.temp.dart
+W drift_dev on lib/data/database.dart:
+  Duplicate orderings/filters detected for field "modesRefs" on table "$AccountsTable". Filter and orderings for this field wont be generated. Use the @ReferenceName() annotation to resolve this issue. See https://drift.simonbinder.eu/docs/manager/#name-clashes for more information
+W drift_dev on lib/data/database.dart:
+  Duplicate orderings/filters detected for field "modesRefs" on table "$AccountsTable". Filter and orderings for this field wont be generated. Use the @ReferenceName() annotation to resolve this issue. See https://drift.simonbinder.eu/docs/manager/#name-clashes for more information
+W drift_dev on lib/data/database.dart:
+  Duplicate orderings/filters detected for field "recurringRulesRefs" on table "$AccountsTable". Filter and orderings for this field wont be generated. Use the @ReferenceName() annotation to resolve this issue. See https://drift.simonbinder.eu/docs/manager/#name-clashes for more information
+W drift_dev on lib/data/database.dart:
+  Duplicate orderings/filters detected for field "recurringRulesRefs" on table "$AccountsTable". Filter and orderings for this field wont be generated. Use the @ReferenceName() annotation to resolve this issue. See https://drift.simonbinder.eu/docs/manager/#name-clashes for more information
+W drift_dev on lib/data/database.dart:
+  Duplicate orderings/filters detected for field "transactionsRefs" on table "$AccountsTable". Filter and orderings for this field wont be generated. Use the @ReferenceName() annotation to resolve this issue. See https://drift.simonbinder.eu/docs/manager/#name-clashes for more information
+W drift_dev on lib/data/database.dart:
+  Duplicate orderings/filters detected for field "transactionsRefs" on table "$AccountsTable". Filter and orderings for this field wont be generated. Use the @ReferenceName() annotation to resolve this issue. See https://drift.simonbinder.eu/docs/manager/#name-clashes for more information
+W drift_dev on lib/data/database.dart:
+  Duplicate orderings/filters detected for field "transactionTemplatesRefs" on table "$AccountsTable". Filter and orderings for this field wont be generated. Use the @ReferenceName() annotation to resolve this issue. See https://drift.simonbinder.eu/docs/manager/#name-clashes for more information
+W drift_dev on lib/data/database.dart:
+  Duplicate orderings/filters detected for field "transactionTemplatesRefs" on table "$AccountsTable". Filter and orderings for this field wont be generated. Use the @ReferenceName() annotation to resolve this issue. See https://drift.simonbinder.eu/docs/manager/#name-clashes for more information
+W drift_dev on lib/data/database.dart:
+  Duplicate orderings/filters detected for field "budgetsRefs" on table "$CategoriesTable". Filter and orderings for this field wont be generated. Use the @ReferenceName() annotation to resolve this issue. See https://drift.simonbinder.eu/docs/manager/#name-clashes for more information
+W drift_dev on lib/data/database.dart:
+  Duplicate orderings/filters detected for field "budgetsRefs" on table "$CategoriesTable". Filter and orderings for this field wont be generated. Use the @ReferenceName() annotation to resolve this issue. See https://drift.simonbinder.eu/docs/manager/#name-clashes for more information
+W drift_dev on lib/data/database.dart:
+  Duplicate orderings/filters detected for field "transactionLinksRefs" on table "$TransactionsTable". Filter and orderings for this field wont be generated. Use the @ReferenceName() annotation to resolve this issue. See https://drift.simonbinder.eu/docs/manager/#name-clashes for more information
+W drift_dev on lib/data/database.dart:
+  Duplicate orderings/filters detected for field "transactionLinksRefs" on table "$TransactionsTable". Filter and orderings for this field wont be generated. Use the @ReferenceName() annotation to resolve this issue. See https://drift.simonbinder.eu/docs/manager/#name-clashes for more information
+  70s drift_dev on 2232 inputs: 117 skipped, 1098 output, 136 no-op; spent 58s analyzing, 4s resolving, 4s sdk, 4s building; lib/data/database.dart.types.temp.dart
+  71s drift_dev on 2232 inputs: 256 skipped, 1098 output, 277 no-op; spent 58s analyzing, 4s building, 4s resolving, 4s sdk; lib/features/savings/archived_goals_loans_screen.dart.types.temp.dart
+  72s drift_dev on 2232 inputs: 414 skipped, 1098 output, 435 no-op; spent 59s analyzing, 5s building, 4s resolving, 4s sdk; test/edit_change_leg_card_test.dart.types.temp.dart
+  73s drift_dev on 2232 inputs: 520 skipped, 1098 output, 541 no-op; spent 59s analyzing, 6s building, 4s resolving, 4s sdk; test/tablet_layout_test.dart.types.temp.dart
+  73s drift_dev on 2232 inputs: 557 skipped, 1098 output, 577 no-op; spent 59s analyzing, 6s building, 4s resolving, 4s sdk
+  0s source_gen:combining_builder on 1116 inputs; integration_test/ios_screenshots_test.dart
+  0s source_gen:combining_builder on 1116 inputs: 557 skipped, 1 output, 558 no-op
+  Built with build_runner/jit in 80s; wrote 1100 outputs.
+
+===== analyze =====
+Resolving dependencies...
+Downloading packages...
+  _fe_analyzer_shared 93.0.0 (112.0.0 available)
+  analyzer 10.0.1 (14.8.0 available)
+  archive 4.0.9 (4.8.0 available)
+  bidi 2.0.13 (3.0.1 available)
+  build 4.0.7 (5.0.0 available)
+  build_config 1.3.1 (1.4.0 available)
+  build_daemon 4.1.2 (4.1.7 available)
+  build_runner 2.15.1 (2.17.2 available)
+  built_collection 5.1.1 (6.0.0 available)
+  built_value 8.12.6 (8.13.1 available)
+! characters 1.4.0 (overridden) (1.4.1 available)
+  cli_util 0.4.2 (0.6.2 available)
+  clock 1.1.2 (1.1.3 available)
+  code_assets 1.2.1 (2.2.0 available)
+  cross_file 0.3.5+4 (0.4.1 available)
+  crypto 3.0.7 (3.0.8 available)
+  csv 8.0.0 (8.1.0 available)
+  cupertino_icons 1.0.9 (2.0.0 available)
+  dart_style 3.1.7 (3.1.14 available)
+  dbus 0.7.14 (0.8.1 available)
+  drift 2.31.0 (2.36.0 available)
+  drift_dev 2.31.0 (2.36.0 available)
+  drift_flutter 0.2.8 (0.3.1 available)
+  equatable 2.1.0 (3.0.0 available)
+  file_picker 8.3.7 (13.6.3 available)
+  file_selector_macos 0.9.5+1 (0.9.5+2 available)
+  fl_chart 1.2.0 (1.3.2 available)
+  flutter_contacts 2.1.0 (2.6.4 available)
+  flutter_local_notifications 22.0.1 (23.2.0 available)
+  flutter_local_notifications_linux 8.0.1 (9.0.0 available)
+  flutter_local_notifications_platform_interface 12.0.0 (13.0.0 available)
+  flutter_local_notifications_web 1.0.0 (2.1.1 available)
+  flutter_local_notifications_windows 3.1.1 (4.1.0 available)
+  flutter_riverpod 2.6.1 (3.5.0 available)
+  flutter_slidable 4.0.3 (5.2.0 available)
+  glob 2.1.3 (2.2.0 available)
+  go_router 17.3.0 (18.2.1 available)
+  home_widget 0.9.3 (0.11.0 available)
+  hooks 2.0.2 (2.2.0 available)
+  http 1.6.0 (1.7.0 available)
+  http_multi_server 3.2.2 (3.2.3 available)
+  http_parser 4.1.2 (4.1.3 available)
+  image 4.8.0 (4.14.0 available)
+  image_picker 1.2.3 (1.2.4 available)
+! image_picker_android 0.8.13+17 (overridden) (0.8.13+25 available)
+  image_picker_ios 0.8.13+7 (0.8.13+16 available)
+  image_picker_platform_interface 2.11.1 (2.11.2 available)
+  io 1.0.5 (1.1.0 available)
+  jni 1.0.0 (1.3.0 available)
+  jni_flutter 1.0.1 (1.1.1 available)
+  local_auth 3.0.2 (3.0.4 available)
+  local_auth_android 2.0.8 (2.4.0 available)
+  local_auth_darwin 2.0.3 (2.2.0 available)
+  local_auth_windows 2.0.1 (2.0.2 available)
+! matcher 0.12.17 (overridden) (0.12.20 available)
+! material_color_utilities 0.11.1 (overridden) (0.13.1 available)
+! meta 1.17.0 (overridden) (1.19.0 available)
+  mime 2.0.0 (2.1.0 available)
+  objective_c 9.4.1 (9.6.4 available)
+  otp 3.1.3 (3.2.1 available)
+  package_config 2.2.0 (3.0.0 available)
+  path_provider 2.1.6 (2.1.7 available)
+  path_provider_android 2.3.1 (2.3.2 available)
+  path_provider_foundation 2.6.0 (2.6.1 available)
+  path_provider_linux 2.2.2 (2.2.3 available)
+  path_provider_windows 2.3.0 (2.3.1 available)
+  pdf 3.12.0 (3.14.0 available)
+  petitparser 7.0.2 (7.3.0 available)
+  platform 3.1.6 (3.2.0 available)
+  pool 1.5.2 (1.5.3 available)
+  posix 6.5.2 (6.5.4 available)
+  pub_semver 2.2.0 (2.2.1 available)
+  pubspec_parse 1.5.0 (1.7.0 available)
+  qr 3.0.2 (4.0.1 available)
+  receive_sharing_intent 1.8.1 (1.9.0 available)
+  record_use 0.6.0 (1.1.1 available)
+  riverpod 2.6.1 (3.5.0 available)
+  share_plus 12.0.2 (13.3.1 available)
+  share_plus_platform_interface 6.1.0 (7.2.0 available)
+  shelf 1.4.2 (1.4.3 available)
+  source_gen 4.2.3 (4.3.1 available)
+  sqlite3 2.9.4 (3.9.3 available)
+  sqlite3_flutter_libs 0.5.42 (0.6.0+eol available)
+  sqlparser 0.43.1 (0.46.0 available)
+  stack_trace 1.12.1 (1.12.2 available)
+  stream_transform 2.1.1 (2.1.2 available)
+! test_api 0.7.7 (overridden) (0.7.16 available)
+  timezone 0.11.1 (0.11.2 available)
+  url_launcher 6.3.2 (6.3.3 available)
+  url_launcher_android 6.3.30 (6.3.35 available)
+  url_launcher_ios 6.4.1 (6.4.2 available)
+  url_launcher_linux 3.2.2 (3.2.3 available)
+  url_launcher_macos 3.2.5 (3.2.6 available)
+  url_launcher_windows 3.1.5 (3.1.7 available)
+  uuid 4.5.3 (4.7.0 available)
+! vector_math 2.2.0 (overridden) (2.4.4 available)
+  vm_service 15.2.0 (15.4.0 available)
+  web 1.1.1 (1.1.2 available)
+  win32 5.15.0 (6.4.0 available)
+  xml 6.6.1 (7.2.0 available)
+  yaml 3.1.3 (3.1.4 available)
+Got dependencies!
+101 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+  error • The name 'watchAllCategories' is already defined • lib/data/database.dart:8792:29 • duplicate_definition
+  error • The name 'allCategoriesProvider' is defined in the libraries 'package:xpenc/data/providers.dart' and 'package:xpenc/features/analysis/analysis_providers.dart' • lib/features/analysis/plan_screen.dart:406:27 • ambiguous_import
+  error • The named parameter 'planJson' is required, but there's no corresponding argument • test/auto_backup_test.dart:49:11 • missing_required_argument
+  error • The argument for the named parameter 'claimStatus' was already specified • test/currency_conversion_test.dart:37:3 • duplicate_named_argument
+  error • The argument for the named parameter 'claimStatus' was already specified • test/currency_conversion_test.dart:55:3 • duplicate_named_argument
+5 issues found. (ran in 30.1s)
+
+===== build =====
+  flutter_local_notifications_linux 8.0.1 (9.0.0 available)
+  flutter_local_notifications_platform_interface 12.0.0 (13.0.0 available)
+  flutter_local_notifications_web 1.0.0 (2.1.1 available)
+  flutter_local_notifications_windows 3.1.1 (4.1.0 available)
+  flutter_riverpod 2.6.1 (3.5.0 available)
+  flutter_slidable 4.0.3 (5.2.0 available)
+  glob 2.1.3 (2.2.0 available)
+  go_router 17.3.0 (18.2.1 available)
+  home_widget 0.9.3 (0.11.0 available)
+  hooks 2.0.2 (2.2.0 available)
+  http 1.6.0 (1.7.0 available)
+  http_multi_server 3.2.2 (3.2.3 available)
+  http_parser 4.1.2 (4.1.3 available)
+  image 4.8.0 (4.14.0 available)
+  image_picker 1.2.3 (1.2.4 available)
+! image_picker_android 0.8.13+17 (overridden) (0.8.13+25 available)
+  image_picker_ios 0.8.13+7 (0.8.13+16 available)
+  image_picker_platform_interface 2.11.1 (2.11.2 available)
+  io 1.0.5 (1.1.0 available)
+  jni 1.0.0 (1.3.0 available)
+  jni_flutter 1.0.1 (1.1.1 available)
+  local_auth 3.0.2 (3.0.4 available)
+  local_auth_android 2.0.8 (2.4.0 available)
+  local_auth_darwin 2.0.3 (2.2.0 available)
+  local_auth_windows 2.0.1 (2.0.2 available)
+! matcher 0.12.17 (overridden) (0.12.20 available)
+! material_color_utilities 0.11.1 (overridden) (0.13.1 available)
+! meta 1.17.0 (overridden) (1.19.0 available)
+  mime 2.0.0 (2.1.0 available)
+  objective_c 9.4.1 (9.6.4 available)
+  otp 3.1.3 (3.2.1 available)
+  package_config 2.2.0 (3.0.0 available)
+  path_provider 2.1.6 (2.1.7 available)
+  path_provider_android 2.3.1 (2.3.2 available)
+  path_provider_foundation 2.6.0 (2.6.1 available)
+  path_provider_linux 2.2.2 (2.2.3 available)
+  path_provider_windows 2.3.0 (2.3.1 available)
+  pdf 3.12.0 (3.14.0 available)
+  petitparser 7.0.2 (7.3.0 available)
+  platform 3.1.6 (3.2.0 available)
+  pool 1.5.2 (1.5.3 available)
+  posix 6.5.2 (6.5.4 available)
+  pub_semver 2.2.0 (2.2.1 available)
+  pubspec_parse 1.5.0 (1.7.0 available)
+  qr 3.0.2 (4.0.1 available)
+  receive_sharing_intent 1.8.1 (1.9.0 available)
+  record_use 0.6.0 (1.1.1 available)
+  riverpod 2.6.1 (3.5.0 available)
+  share_plus 12.0.2 (13.3.1 available)
+  share_plus_platform_interface 6.1.0 (7.2.0 available)
+  shelf 1.4.2 (1.4.3 available)
+  source_gen 4.2.3 (4.3.1 available)
+  sqlite3 2.9.4 (3.9.3 available)
+  sqlite3_flutter_libs 0.5.42 (0.6.0+eol available)
+  sqlparser 0.43.1 (0.46.0 available)
+  stack_trace 1.12.1 (1.12.2 available)
+  stream_transform 2.1.1 (2.1.2 available)
+! test_api 0.7.7 (overridden) (0.7.16 available)
+  timezone 0.11.1 (0.11.2 available)
+  url_launcher 6.3.2 (6.3.3 available)
+  url_launcher_android 6.3.30 (6.3.35 available)
+  url_launcher_ios 6.4.1 (6.4.2 available)
+  url_launcher_linux 3.2.2 (3.2.3 available)
+  url_launcher_macos 3.2.5 (3.2.6 available)
+  url_launcher_windows 3.1.5 (3.1.7 available)
+  uuid 4.5.3 (4.7.0 available)
+! vector_math 2.2.0 (overridden) (2.4.4 available)
+  vm_service 15.2.0 (15.4.0 available)
+  web 1.1.1 (1.1.2 available)
+  win32 5.15.0 (6.4.0 available)
+  xml 6.6.1 (7.2.0 available)
+  yaml 3.1.3 (3.1.4 available)
+Got dependencies!
+101 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+Running Gradle task 'assembleRelease'...                        
+Checking the license for package NDK (Side by side) 28.2.13676358 in /usr/local/lib/android/sdk/licenses
+License for package NDK (Side by side) 28.2.13676358 accepted.
+Preparing "Install NDK (Side by side) 28.2.13676358 v.28.2.13676358".
+"Install NDK (Side by side) 28.2.13676358 v.28.2.13676358" ready.
+Installing NDK (Side by side) 28.2.13676358 in /usr/local/lib/android/sdk/ndk/28.2.13676358
+"Install NDK (Side by side) 28.2.13676358 v.28.2.13676358" complete.
+"Install NDK (Side by side) 28.2.13676358 v.28.2.13676358" finished.
+Checking the license for package Android SDK Platform 33 in /usr/local/lib/android/sdk/licenses
+License for package Android SDK Platform 33 accepted.
+Preparing "Install Android SDK Platform 33 (revision 3)".
+"Install Android SDK Platform 33 (revision 3)" ready.
+Installing Android SDK Platform 33 in /usr/local/lib/android/sdk/platforms/android-33
+"Install Android SDK Platform 33 (revision 3)" complete.
+"Install Android SDK Platform 33 (revision 3)" finished.
+[=========                              ] 25%                                   
+[=========                              ] 25% Fetch remote repository...        
+[=======================================] 100% Fetch remote repository...       
+lib/data/database.dart:8792:29: Error: 'watchAllCategories' is already declared in this scope.
+  Stream<List<CategoryRow>> watchAllCategories() =>
+                            ^^^^^^^^^^^^^^^^^^
+lib/data/database.dart:4265:29: Context: Previous declaration of 'watchAllCategories'.
+  Stream<List<CategoryRow>> watchAllCategories() =>
+                            ^^^^^^^^^^^^^^^^^^
+lib/features/analysis/plan_screen.dart:406:27: Error: 'allCategoriesProvider' is imported from both 'package:xpenc/data/providers.dart' and 'package:xpenc/features/analysis/analysis_providers.dart'.
+    final cats = ref.read(allCategoriesProvider).valueOrNull ?? const <CategoryRow>[];
+                          ^^^^^^^^^^^^^^^^^^^^^
+Target kernel_snapshot_program failed: Exception
+FAILURE: Build failed with an exception.
+* What went wrong:
+Execution failed for task ':app:compileFlutterBuildRelease'.
+> Process 'command '/opt/hostedtoolcache/flutter/stable-3.38.9-x64/flutter/bin/flutter'' finished with non-zero exit value 1
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+BUILD FAILED in 2m 52s
+Running Gradle task 'assembleRelease'...                          174.6s
+Gradle task assembleRelease failed with exit code 1
