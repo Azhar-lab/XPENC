@@ -81,12 +81,19 @@ jobs:
       - name: Analyze
         id: analyze
         continue-on-error: true
-        run: flutter analyze --no-fatal-infos 2>&1 | tee "$RUNNER_TEMP/log/analyze.txt"; exit ${PIPESTATUS[0]}
+        run: flutter analyze --no-fatal-infos 2>&1 | grep -vE "available\)$|^Resolving|^Downloading|^Got dependencies|newer versions|pub outdated" | tee "$RUNNER_TEMP/log/analyze.txt"; exit ${PIPESTATUS[0]}
 
       - name: Test
         id: test
         continue-on-error: true
-        run: flutter test --reporter expanded 2>&1 > "$RUNNER_TEMP/log/test-full.txt"; rc=$?; grep -nE "\[E\]|Some tests failed|All tests passed|Error:|error:|Expected:|Actual:|Which:" "$RUNNER_TEMP/log/test-full.txt" | head -n 300 > "$RUNNER_TEMP/log/test.txt"; tail -n 5 "$RUNNER_TEMP/log/test-full.txt" >> "$RUNNER_TEMP/log/test.txt"; exit $rc
+        shell: bash {0}
+        run: |
+          flutter test --reporter expanded > "$RUNNER_TEMP/log/test-full.txt" 2>&1
+          rc=$?
+          # Each failing test: its name line and the lines that explain it.
+          grep -nE "\[E\]$|Some tests failed|All tests passed|Expected:|Actual:|Which:|Error:|error:|Exception|\.dart [0-9]+:[0-9]+" "$RUNNER_TEMP/log/test-full.txt" | grep -v "^.*package:flutter_test\|package:test_api\|dart:async" | head -n 400 > "$RUNNER_TEMP/log/test.txt"
+          tail -n 3 "$RUNNER_TEMP/log/test-full.txt" >> "$RUNNER_TEMP/log/test.txt"
+          exit $rc
 
       - name: Signing key
         env:
