@@ -3008,6 +3008,45 @@ class $CategoriesTable extends Categories
       'REFERENCES modes (id)',
     ),
   );
+  static const VerificationMeta _claimDefaultMeta = const VerificationMeta(
+    'claimDefault',
+  );
+  @override
+  late final GeneratedColumn<bool> claimDefault = GeneratedColumn<bool>(
+    'claim_default',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("claim_default" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<Money?, int> claimCap =
+      GeneratedColumn<int>(
+        'claim_cap',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<Money?>($CategoriesTable.$converterclaimCapn);
+  static const VerificationMeta _nolAppliesMeta = const VerificationMeta(
+    'nolApplies',
+  );
+  @override
+  late final GeneratedColumn<bool> nolApplies = GeneratedColumn<bool>(
+    'nol_applies',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("nol_applies" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -3019,6 +3058,9 @@ class $CategoriesTable extends Categories
     sortOrder,
     parentId,
     modeId,
+    claimDefault,
+    claimCap,
+    nolApplies,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3083,6 +3125,21 @@ class $CategoriesTable extends Categories
         modeId.isAcceptableOrUnknown(data['mode_id']!, _modeIdMeta),
       );
     }
+    if (data.containsKey('claim_default')) {
+      context.handle(
+        _claimDefaultMeta,
+        claimDefault.isAcceptableOrUnknown(
+          data['claim_default']!,
+          _claimDefaultMeta,
+        ),
+      );
+    }
+    if (data.containsKey('nol_applies')) {
+      context.handle(
+        _nolAppliesMeta,
+        nolApplies.isAcceptableOrUnknown(data['nol_applies']!, _nolAppliesMeta),
+      );
+    }
     return context;
   }
 
@@ -3130,6 +3187,20 @@ class $CategoriesTable extends Categories
         DriftSqlType.int,
         data['${effectivePrefix}mode_id'],
       ),
+      claimDefault: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}claim_default'],
+      )!,
+      claimCap: $CategoriesTable.$converterclaimCapn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}claim_cap'],
+        ),
+      ),
+      nolApplies: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}nol_applies'],
+      )!,
     );
   }
 
@@ -3140,6 +3211,9 @@ class $CategoriesTable extends Categories
 
   static JsonTypeConverter2<CategoryKind, String, String> $converterkind =
       const EnumNameConverter<CategoryKind>(CategoryKind.values);
+  static TypeConverter<Money, int> $converterclaimCap = const MoneyConverter();
+  static TypeConverter<Money?, int?> $converterclaimCapn =
+      NullAwareTypeConverter.wrap($converterclaimCap);
 }
 
 class CategoryRow extends DataClass implements Insertable<CategoryRow> {
@@ -3167,6 +3241,17 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
   /// still names its transactions everywhere. Null for every everyday
   /// category.
   final int? modeId;
+
+  /// Fork: transactions in this category are work claims by default.
+  final bool claimDefault;
+
+  /// Fork: the most a single claim in this category pays back (food: 20.00).
+  /// Null = the full amount.
+  final Money? claimCap;
+
+  /// Fork: a claim in this category also claims a Metro Nol fare for the
+  /// trip, at the rate of its location (taxis).
+  final bool nolApplies;
   const CategoryRow({
     required this.id,
     required this.name,
@@ -3177,6 +3262,9 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
     required this.sortOrder,
     this.parentId,
     this.modeId,
+    required this.claimDefault,
+    this.claimCap,
+    required this.nolApplies,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3198,6 +3286,13 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
     if (!nullToAbsent || modeId != null) {
       map['mode_id'] = Variable<int>(modeId);
     }
+    map['claim_default'] = Variable<bool>(claimDefault);
+    if (!nullToAbsent || claimCap != null) {
+      map['claim_cap'] = Variable<int>(
+        $CategoriesTable.$converterclaimCapn.toSql(claimCap),
+      );
+    }
+    map['nol_applies'] = Variable<bool>(nolApplies);
     return map;
   }
 
@@ -3216,6 +3311,11 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
       modeId: modeId == null && nullToAbsent
           ? const Value.absent()
           : Value(modeId),
+      claimDefault: Value(claimDefault),
+      claimCap: claimCap == null && nullToAbsent
+          ? const Value.absent()
+          : Value(claimCap),
+      nolApplies: Value(nolApplies),
     );
   }
 
@@ -3236,6 +3336,9 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
       parentId: serializer.fromJson<int?>(json['parentId']),
       modeId: serializer.fromJson<int?>(json['modeId']),
+      claimDefault: serializer.fromJson<bool>(json['claimDefault']),
+      claimCap: serializer.fromJson<Money?>(json['claimCap']),
+      nolApplies: serializer.fromJson<bool>(json['nolApplies']),
     );
   }
   @override
@@ -3253,6 +3356,9 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
       'sortOrder': serializer.toJson<int>(sortOrder),
       'parentId': serializer.toJson<int?>(parentId),
       'modeId': serializer.toJson<int?>(modeId),
+      'claimDefault': serializer.toJson<bool>(claimDefault),
+      'claimCap': serializer.toJson<Money?>(claimCap),
+      'nolApplies': serializer.toJson<bool>(nolApplies),
     };
   }
 
@@ -3266,6 +3372,9 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
     int? sortOrder,
     Value<int?> parentId = const Value.absent(),
     Value<int?> modeId = const Value.absent(),
+    bool? claimDefault,
+    Value<Money?> claimCap = const Value.absent(),
+    bool? nolApplies,
   }) => CategoryRow(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -3276,6 +3385,9 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
     sortOrder: sortOrder ?? this.sortOrder,
     parentId: parentId.present ? parentId.value : this.parentId,
     modeId: modeId.present ? modeId.value : this.modeId,
+    claimDefault: claimDefault ?? this.claimDefault,
+    claimCap: claimCap.present ? claimCap.value : this.claimCap,
+    nolApplies: nolApplies ?? this.nolApplies,
   );
   CategoryRow copyWithCompanion(CategoriesCompanion data) {
     return CategoryRow(
@@ -3292,6 +3404,13 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
       parentId: data.parentId.present ? data.parentId.value : this.parentId,
       modeId: data.modeId.present ? data.modeId.value : this.modeId,
+      claimDefault: data.claimDefault.present
+          ? data.claimDefault.value
+          : this.claimDefault,
+      claimCap: data.claimCap.present ? data.claimCap.value : this.claimCap,
+      nolApplies: data.nolApplies.present
+          ? data.nolApplies.value
+          : this.nolApplies,
     );
   }
 
@@ -3306,7 +3425,10 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
           ..write('isArchived: $isArchived, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('parentId: $parentId, ')
-          ..write('modeId: $modeId')
+          ..write('modeId: $modeId, ')
+          ..write('claimDefault: $claimDefault, ')
+          ..write('claimCap: $claimCap, ')
+          ..write('nolApplies: $nolApplies')
           ..write(')'))
         .toString();
   }
@@ -3322,6 +3444,9 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
     sortOrder,
     parentId,
     modeId,
+    claimDefault,
+    claimCap,
+    nolApplies,
   );
   @override
   bool operator ==(Object other) =>
@@ -3335,7 +3460,10 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
           other.isArchived == this.isArchived &&
           other.sortOrder == this.sortOrder &&
           other.parentId == this.parentId &&
-          other.modeId == this.modeId);
+          other.modeId == this.modeId &&
+          other.claimDefault == this.claimDefault &&
+          other.claimCap == this.claimCap &&
+          other.nolApplies == this.nolApplies);
 }
 
 class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
@@ -3348,6 +3476,9 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
   final Value<int> sortOrder;
   final Value<int?> parentId;
   final Value<int?> modeId;
+  final Value<bool> claimDefault;
+  final Value<Money?> claimCap;
+  final Value<bool> nolApplies;
   const CategoriesCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
@@ -3358,6 +3489,9 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
     this.sortOrder = const Value.absent(),
     this.parentId = const Value.absent(),
     this.modeId = const Value.absent(),
+    this.claimDefault = const Value.absent(),
+    this.claimCap = const Value.absent(),
+    this.nolApplies = const Value.absent(),
   });
   CategoriesCompanion.insert({
     this.id = const Value.absent(),
@@ -3369,6 +3503,9 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
     this.sortOrder = const Value.absent(),
     this.parentId = const Value.absent(),
     this.modeId = const Value.absent(),
+    this.claimDefault = const Value.absent(),
+    this.claimCap = const Value.absent(),
+    this.nolApplies = const Value.absent(),
   }) : name = Value(name),
        kind = Value(kind),
        colorValue = Value(colorValue),
@@ -3383,6 +3520,9 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
     Expression<int>? sortOrder,
     Expression<int>? parentId,
     Expression<int>? modeId,
+    Expression<bool>? claimDefault,
+    Expression<int>? claimCap,
+    Expression<bool>? nolApplies,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -3394,6 +3534,9 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
       if (sortOrder != null) 'sort_order': sortOrder,
       if (parentId != null) 'parent_id': parentId,
       if (modeId != null) 'mode_id': modeId,
+      if (claimDefault != null) 'claim_default': claimDefault,
+      if (claimCap != null) 'claim_cap': claimCap,
+      if (nolApplies != null) 'nol_applies': nolApplies,
     });
   }
 
@@ -3407,6 +3550,9 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
     Value<int>? sortOrder,
     Value<int?>? parentId,
     Value<int?>? modeId,
+    Value<bool>? claimDefault,
+    Value<Money?>? claimCap,
+    Value<bool>? nolApplies,
   }) {
     return CategoriesCompanion(
       id: id ?? this.id,
@@ -3418,6 +3564,9 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
       sortOrder: sortOrder ?? this.sortOrder,
       parentId: parentId ?? this.parentId,
       modeId: modeId ?? this.modeId,
+      claimDefault: claimDefault ?? this.claimDefault,
+      claimCap: claimCap ?? this.claimCap,
+      nolApplies: nolApplies ?? this.nolApplies,
     );
   }
 
@@ -3453,6 +3602,17 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
     if (modeId.present) {
       map['mode_id'] = Variable<int>(modeId.value);
     }
+    if (claimDefault.present) {
+      map['claim_default'] = Variable<bool>(claimDefault.value);
+    }
+    if (claimCap.present) {
+      map['claim_cap'] = Variable<int>(
+        $CategoriesTable.$converterclaimCapn.toSql(claimCap.value),
+      );
+    }
+    if (nolApplies.present) {
+      map['nol_applies'] = Variable<bool>(nolApplies.value);
+    }
     return map;
   }
 
@@ -3467,7 +3627,10 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
           ..write('isArchived: $isArchived, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('parentId: $parentId, ')
-          ..write('modeId: $modeId')
+          ..write('modeId: $modeId, ')
+          ..write('claimDefault: $claimDefault, ')
+          ..write('claimCap: $claimCap, ')
+          ..write('nolApplies: $nolApplies')
           ..write(')'))
         .toString();
   }
@@ -6060,6 +6223,52 @@ class $TransactionsTable extends Transactions
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _claimableMeta = const VerificationMeta(
+    'claimable',
+  );
+  @override
+  late final GeneratedColumn<bool> claimable = GeneratedColumn<bool>(
+    'claimable',
+    aliasedName,
+    true,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("claimable" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _claimLocationIdMeta = const VerificationMeta(
+    'claimLocationId',
+  );
+  @override
+  late final GeneratedColumn<int> claimLocationId = GeneratedColumn<int>(
+    'claim_location_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<ClaimStatus, String> claimStatus =
+      GeneratedColumn<String>(
+        'claim_status',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('none'),
+      ).withConverter<ClaimStatus>($TransactionsTable.$converterclaimStatus);
+  static const VerificationMeta _claimBatchIdMeta = const VerificationMeta(
+    'claimBatchId',
+  );
+  @override
+  late final GeneratedColumn<int> claimBatchId = GeneratedColumn<int>(
+    'claim_batch_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _fxRateManualMeta = const VerificationMeta(
     'fxRateManual',
   );
@@ -6113,6 +6322,10 @@ class $TransactionsTable extends Transactions
     toAmount,
     toCurrencyCode,
     toFxRateToBaseMicros,
+    claimable,
+    claimLocationId,
+    claimStatus,
+    claimBatchId,
     fxRateManual,
     customIcon,
   ];
@@ -6282,6 +6495,30 @@ class $TransactionsTable extends Transactions
         ),
       );
     }
+    if (data.containsKey('claimable')) {
+      context.handle(
+        _claimableMeta,
+        claimable.isAcceptableOrUnknown(data['claimable']!, _claimableMeta),
+      );
+    }
+    if (data.containsKey('claim_location_id')) {
+      context.handle(
+        _claimLocationIdMeta,
+        claimLocationId.isAcceptableOrUnknown(
+          data['claim_location_id']!,
+          _claimLocationIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('claim_batch_id')) {
+      context.handle(
+        _claimBatchIdMeta,
+        claimBatchId.isAcceptableOrUnknown(
+          data['claim_batch_id']!,
+          _claimBatchIdMeta,
+        ),
+      );
+    }
     if (data.containsKey('fx_rate_manual')) {
       context.handle(
         _fxRateManualMeta,
@@ -6414,6 +6651,24 @@ class $TransactionsTable extends Transactions
         DriftSqlType.int,
         data['${effectivePrefix}to_fx_rate_to_base_micros'],
       ),
+      claimable: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}claimable'],
+      ),
+      claimLocationId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}claim_location_id'],
+      ),
+      claimStatus: $TransactionsTable.$converterclaimStatus.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}claim_status'],
+        )!,
+      ),
+      claimBatchId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}claim_batch_id'],
+      ),
       fxRateManual: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}fx_rate_manual'],
@@ -6440,6 +6695,8 @@ class $TransactionsTable extends Transactions
   static TypeConverter<Money, int> $convertertoAmount = const MoneyConverter();
   static TypeConverter<Money?, int?> $convertertoAmountn =
       NullAwareTypeConverter.wrap($convertertoAmount);
+  static JsonTypeConverter2<ClaimStatus, String, String> $converterclaimStatus =
+      const EnumNameConverter<ClaimStatus>(ClaimStatus.values);
 }
 
 class TransactionRow extends DataClass implements Insertable<TransactionRow> {
@@ -6549,6 +6806,20 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
   final String? toCurrencyCode;
   final int? toFxRateToBaseMicros;
 
+  /// Fork: whether this is a work claim. Null = follow the category's
+  /// [Categories.claimDefault]; false excludes one item from claims.
+  final bool? claimable;
+
+  /// Fork: where the trip went (a [ClaimLocations] id) — decides the Nol
+  /// fare. Null = "Not marked".
+  final int? claimLocationId;
+
+  /// Fork: submitted / received, see [ClaimStatus].
+  final ClaimStatus claimStatus;
+
+  /// Fork: the [ClaimBatches] row this was submitted in.
+  final int? claimBatchId;
+
   /// Fork: the rate (and, for a transfer, the amount received) was set by
   /// hand on this transaction. Changing the account's currency keeps it.
   final bool fxRateManual;
@@ -6587,6 +6858,10 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     this.toAmount,
     this.toCurrencyCode,
     this.toFxRateToBaseMicros,
+    this.claimable,
+    this.claimLocationId,
+    required this.claimStatus,
+    this.claimBatchId,
     required this.fxRateManual,
     this.customIcon,
   });
@@ -6662,6 +6937,20 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     if (!nullToAbsent || toFxRateToBaseMicros != null) {
       map['to_fx_rate_to_base_micros'] = Variable<int>(toFxRateToBaseMicros);
     }
+    if (!nullToAbsent || claimable != null) {
+      map['claimable'] = Variable<bool>(claimable);
+    }
+    if (!nullToAbsent || claimLocationId != null) {
+      map['claim_location_id'] = Variable<int>(claimLocationId);
+    }
+    {
+      map['claim_status'] = Variable<String>(
+        $TransactionsTable.$converterclaimStatus.toSql(claimStatus),
+      );
+    }
+    if (!nullToAbsent || claimBatchId != null) {
+      map['claim_batch_id'] = Variable<int>(claimBatchId);
+    }
     map['fx_rate_manual'] = Variable<bool>(fxRateManual);
     if (!nullToAbsent || customIcon != null) {
       map['custom_icon'] = Variable<String>(customIcon);
@@ -6726,6 +7015,16 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       toFxRateToBaseMicros: toFxRateToBaseMicros == null && nullToAbsent
           ? const Value.absent()
           : Value(toFxRateToBaseMicros),
+      claimable: claimable == null && nullToAbsent
+          ? const Value.absent()
+          : Value(claimable),
+      claimLocationId: claimLocationId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(claimLocationId),
+      claimStatus: Value(claimStatus),
+      claimBatchId: claimBatchId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(claimBatchId),
       fxRateManual: Value(fxRateManual),
       customIcon: customIcon == null && nullToAbsent
           ? const Value.absent()
@@ -6770,6 +7069,12 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       toFxRateToBaseMicros: serializer.fromJson<int?>(
         json['toFxRateToBaseMicros'],
       ),
+      claimable: serializer.fromJson<bool?>(json['claimable']),
+      claimLocationId: serializer.fromJson<int?>(json['claimLocationId']),
+      claimStatus: $TransactionsTable.$converterclaimStatus.fromJson(
+        serializer.fromJson<String>(json['claimStatus']),
+      ),
+      claimBatchId: serializer.fromJson<int?>(json['claimBatchId']),
       fxRateManual: serializer.fromJson<bool>(json['fxRateManual']),
       customIcon: serializer.fromJson<String?>(json['customIcon']),
     );
@@ -6805,6 +7110,12 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       'toAmount': serializer.toJson<Money?>(toAmount),
       'toCurrencyCode': serializer.toJson<String?>(toCurrencyCode),
       'toFxRateToBaseMicros': serializer.toJson<int?>(toFxRateToBaseMicros),
+      'claimable': serializer.toJson<bool?>(claimable),
+      'claimLocationId': serializer.toJson<int?>(claimLocationId),
+      'claimStatus': serializer.toJson<String>(
+        $TransactionsTable.$converterclaimStatus.toJson(claimStatus),
+      ),
+      'claimBatchId': serializer.toJson<int?>(claimBatchId),
       'fxRateManual': serializer.toJson<bool>(fxRateManual),
       'customIcon': serializer.toJson<String?>(customIcon),
     };
@@ -6836,6 +7147,10 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     Value<Money?> toAmount = const Value.absent(),
     Value<String?> toCurrencyCode = const Value.absent(),
     Value<int?> toFxRateToBaseMicros = const Value.absent(),
+    Value<bool?> claimable = const Value.absent(),
+    Value<int?> claimLocationId = const Value.absent(),
+    ClaimStatus? claimStatus,
+    Value<int?> claimBatchId = const Value.absent(),
     bool? fxRateManual,
     Value<String?> customIcon = const Value.absent(),
   }) => TransactionRow(
@@ -6878,6 +7193,12 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     toFxRateToBaseMicros: toFxRateToBaseMicros.present
         ? toFxRateToBaseMicros.value
         : this.toFxRateToBaseMicros,
+    claimable: claimable.present ? claimable.value : this.claimable,
+    claimLocationId: claimLocationId.present
+        ? claimLocationId.value
+        : this.claimLocationId,
+    claimStatus: claimStatus ?? this.claimStatus,
+    claimBatchId: claimBatchId.present ? claimBatchId.value : this.claimBatchId,
     fxRateManual: fxRateManual ?? this.fxRateManual,
     customIcon: customIcon.present ? customIcon.value : this.customIcon,
   );
@@ -6930,6 +7251,16 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       toFxRateToBaseMicros: data.toFxRateToBaseMicros.present
           ? data.toFxRateToBaseMicros.value
           : this.toFxRateToBaseMicros,
+      claimable: data.claimable.present ? data.claimable.value : this.claimable,
+      claimLocationId: data.claimLocationId.present
+          ? data.claimLocationId.value
+          : this.claimLocationId,
+      claimStatus: data.claimStatus.present
+          ? data.claimStatus.value
+          : this.claimStatus,
+      claimBatchId: data.claimBatchId.present
+          ? data.claimBatchId.value
+          : this.claimBatchId,
       fxRateManual: data.fxRateManual.present
           ? data.fxRateManual.value
           : this.fxRateManual,
@@ -6967,6 +7298,10 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           ..write('toAmount: $toAmount, ')
           ..write('toCurrencyCode: $toCurrencyCode, ')
           ..write('toFxRateToBaseMicros: $toFxRateToBaseMicros, ')
+          ..write('claimable: $claimable, ')
+          ..write('claimLocationId: $claimLocationId, ')
+          ..write('claimStatus: $claimStatus, ')
+          ..write('claimBatchId: $claimBatchId, ')
           ..write('fxRateManual: $fxRateManual, ')
           ..write('customIcon: $customIcon')
           ..write(')'))
@@ -7000,6 +7335,10 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     toAmount,
     toCurrencyCode,
     toFxRateToBaseMicros,
+    claimable,
+    claimLocationId,
+    claimStatus,
+    claimBatchId,
     fxRateManual,
     customIcon,
   ]);
@@ -7032,6 +7371,10 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           other.toAmount == this.toAmount &&
           other.toCurrencyCode == this.toCurrencyCode &&
           other.toFxRateToBaseMicros == this.toFxRateToBaseMicros &&
+          other.claimable == this.claimable &&
+          other.claimLocationId == this.claimLocationId &&
+          other.claimStatus == this.claimStatus &&
+          other.claimBatchId == this.claimBatchId &&
           other.fxRateManual == this.fxRateManual &&
           other.customIcon == this.customIcon);
 }
@@ -7062,6 +7405,10 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
   final Value<Money?> toAmount;
   final Value<String?> toCurrencyCode;
   final Value<int?> toFxRateToBaseMicros;
+  final Value<bool?> claimable;
+  final Value<int?> claimLocationId;
+  final Value<ClaimStatus> claimStatus;
+  final Value<int?> claimBatchId;
   final Value<bool> fxRateManual;
   final Value<String?> customIcon;
   const TransactionsCompanion({
@@ -7090,6 +7437,10 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     this.toAmount = const Value.absent(),
     this.toCurrencyCode = const Value.absent(),
     this.toFxRateToBaseMicros = const Value.absent(),
+    this.claimable = const Value.absent(),
+    this.claimLocationId = const Value.absent(),
+    this.claimStatus = const Value.absent(),
+    this.claimBatchId = const Value.absent(),
     this.fxRateManual = const Value.absent(),
     this.customIcon = const Value.absent(),
   });
@@ -7119,6 +7470,10 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     this.toAmount = const Value.absent(),
     this.toCurrencyCode = const Value.absent(),
     this.toFxRateToBaseMicros = const Value.absent(),
+    this.claimable = const Value.absent(),
+    this.claimLocationId = const Value.absent(),
+    this.claimStatus = const Value.absent(),
+    this.claimBatchId = const Value.absent(),
     this.fxRateManual = const Value.absent(),
     this.customIcon = const Value.absent(),
   }) : type = Value(type),
@@ -7151,6 +7506,10 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     Expression<int>? toAmount,
     Expression<String>? toCurrencyCode,
     Expression<int>? toFxRateToBaseMicros,
+    Expression<bool>? claimable,
+    Expression<int>? claimLocationId,
+    Expression<String>? claimStatus,
+    Expression<int>? claimBatchId,
     Expression<bool>? fxRateManual,
     Expression<String>? customIcon,
   }) {
@@ -7183,6 +7542,10 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
       if (toCurrencyCode != null) 'to_currency_code': toCurrencyCode,
       if (toFxRateToBaseMicros != null)
         'to_fx_rate_to_base_micros': toFxRateToBaseMicros,
+      if (claimable != null) 'claimable': claimable,
+      if (claimLocationId != null) 'claim_location_id': claimLocationId,
+      if (claimStatus != null) 'claim_status': claimStatus,
+      if (claimBatchId != null) 'claim_batch_id': claimBatchId,
       if (fxRateManual != null) 'fx_rate_manual': fxRateManual,
       if (customIcon != null) 'custom_icon': customIcon,
     });
@@ -7214,6 +7577,10 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     Value<Money?>? toAmount,
     Value<String?>? toCurrencyCode,
     Value<int?>? toFxRateToBaseMicros,
+    Value<bool?>? claimable,
+    Value<int?>? claimLocationId,
+    Value<ClaimStatus>? claimStatus,
+    Value<int?>? claimBatchId,
     Value<bool>? fxRateManual,
     Value<String?>? customIcon,
   }) {
@@ -7243,6 +7610,10 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
       toAmount: toAmount ?? this.toAmount,
       toCurrencyCode: toCurrencyCode ?? this.toCurrencyCode,
       toFxRateToBaseMicros: toFxRateToBaseMicros ?? this.toFxRateToBaseMicros,
+      claimable: claimable ?? this.claimable,
+      claimLocationId: claimLocationId ?? this.claimLocationId,
+      claimStatus: claimStatus ?? this.claimStatus,
+      claimBatchId: claimBatchId ?? this.claimBatchId,
       fxRateManual: fxRateManual ?? this.fxRateManual,
       customIcon: customIcon ?? this.customIcon,
     );
@@ -7338,6 +7709,20 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
         toFxRateToBaseMicros.value,
       );
     }
+    if (claimable.present) {
+      map['claimable'] = Variable<bool>(claimable.value);
+    }
+    if (claimLocationId.present) {
+      map['claim_location_id'] = Variable<int>(claimLocationId.value);
+    }
+    if (claimStatus.present) {
+      map['claim_status'] = Variable<String>(
+        $TransactionsTable.$converterclaimStatus.toSql(claimStatus.value),
+      );
+    }
+    if (claimBatchId.present) {
+      map['claim_batch_id'] = Variable<int>(claimBatchId.value);
+    }
     if (fxRateManual.present) {
       map['fx_rate_manual'] = Variable<bool>(fxRateManual.value);
     }
@@ -7375,6 +7760,10 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
           ..write('toAmount: $toAmount, ')
           ..write('toCurrencyCode: $toCurrencyCode, ')
           ..write('toFxRateToBaseMicros: $toFxRateToBaseMicros, ')
+          ..write('claimable: $claimable, ')
+          ..write('claimLocationId: $claimLocationId, ')
+          ..write('claimStatus: $claimStatus, ')
+          ..write('claimBatchId: $claimBatchId, ')
           ..write('fxRateManual: $fxRateManual, ')
           ..write('customIcon: $customIcon')
           ..write(')'))
@@ -28896,6 +29285,1037 @@ class TransactionTemplateTagsCompanion
   }
 }
 
+class $ClaimLocationsTable extends ClaimLocations
+    with TableInfo<$ClaimLocationsTable, ClaimLocationRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ClaimLocationsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 40,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _isUnmarkedMeta = const VerificationMeta(
+    'isUnmarked',
+  );
+  @override
+  late final GeneratedColumn<bool> isUnmarked = GeneratedColumn<bool>(
+    'is_unmarked',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_unmarked" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _isArchivedMeta = const VerificationMeta(
+    'isArchived',
+  );
+  @override
+  late final GeneratedColumn<bool> isArchived = GeneratedColumn<bool>(
+    'is_archived',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_archived" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    isUnmarked,
+    sortOrder,
+    isArchived,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'claim_locations';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ClaimLocationRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('is_unmarked')) {
+      context.handle(
+        _isUnmarkedMeta,
+        isUnmarked.isAcceptableOrUnknown(data['is_unmarked']!, _isUnmarkedMeta),
+      );
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    }
+    if (data.containsKey('is_archived')) {
+      context.handle(
+        _isArchivedMeta,
+        isArchived.isAcceptableOrUnknown(data['is_archived']!, _isArchivedMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ClaimLocationRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ClaimLocationRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      isUnmarked: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_unmarked'],
+      )!,
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
+      isArchived: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_archived'],
+      )!,
+    );
+  }
+
+  @override
+  $ClaimLocationsTable createAlias(String alias) {
+    return $ClaimLocationsTable(attachedDatabase, alias);
+  }
+}
+
+class ClaimLocationRow extends DataClass
+    implements Insertable<ClaimLocationRow> {
+  final int id;
+  final String name;
+
+  /// The fallback used for a trip with no location set.
+  final bool isUnmarked;
+  final int sortOrder;
+  final bool isArchived;
+  const ClaimLocationRow({
+    required this.id,
+    required this.name,
+    required this.isUnmarked,
+    required this.sortOrder,
+    required this.isArchived,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['name'] = Variable<String>(name);
+    map['is_unmarked'] = Variable<bool>(isUnmarked);
+    map['sort_order'] = Variable<int>(sortOrder);
+    map['is_archived'] = Variable<bool>(isArchived);
+    return map;
+  }
+
+  ClaimLocationsCompanion toCompanion(bool nullToAbsent) {
+    return ClaimLocationsCompanion(
+      id: Value(id),
+      name: Value(name),
+      isUnmarked: Value(isUnmarked),
+      sortOrder: Value(sortOrder),
+      isArchived: Value(isArchived),
+    );
+  }
+
+  factory ClaimLocationRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ClaimLocationRow(
+      id: serializer.fromJson<int>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      isUnmarked: serializer.fromJson<bool>(json['isUnmarked']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      isArchived: serializer.fromJson<bool>(json['isArchived']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'name': serializer.toJson<String>(name),
+      'isUnmarked': serializer.toJson<bool>(isUnmarked),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+      'isArchived': serializer.toJson<bool>(isArchived),
+    };
+  }
+
+  ClaimLocationRow copyWith({
+    int? id,
+    String? name,
+    bool? isUnmarked,
+    int? sortOrder,
+    bool? isArchived,
+  }) => ClaimLocationRow(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    isUnmarked: isUnmarked ?? this.isUnmarked,
+    sortOrder: sortOrder ?? this.sortOrder,
+    isArchived: isArchived ?? this.isArchived,
+  );
+  ClaimLocationRow copyWithCompanion(ClaimLocationsCompanion data) {
+    return ClaimLocationRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      isUnmarked: data.isUnmarked.present
+          ? data.isUnmarked.value
+          : this.isUnmarked,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      isArchived: data.isArchived.present
+          ? data.isArchived.value
+          : this.isArchived,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ClaimLocationRow(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('isUnmarked: $isUnmarked, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('isArchived: $isArchived')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, isUnmarked, sortOrder, isArchived);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ClaimLocationRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.isUnmarked == this.isUnmarked &&
+          other.sortOrder == this.sortOrder &&
+          other.isArchived == this.isArchived);
+}
+
+class ClaimLocationsCompanion extends UpdateCompanion<ClaimLocationRow> {
+  final Value<int> id;
+  final Value<String> name;
+  final Value<bool> isUnmarked;
+  final Value<int> sortOrder;
+  final Value<bool> isArchived;
+  const ClaimLocationsCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.isUnmarked = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.isArchived = const Value.absent(),
+  });
+  ClaimLocationsCompanion.insert({
+    this.id = const Value.absent(),
+    required String name,
+    this.isUnmarked = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.isArchived = const Value.absent(),
+  }) : name = Value(name);
+  static Insertable<ClaimLocationRow> custom({
+    Expression<int>? id,
+    Expression<String>? name,
+    Expression<bool>? isUnmarked,
+    Expression<int>? sortOrder,
+    Expression<bool>? isArchived,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (isUnmarked != null) 'is_unmarked': isUnmarked,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (isArchived != null) 'is_archived': isArchived,
+    });
+  }
+
+  ClaimLocationsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? name,
+    Value<bool>? isUnmarked,
+    Value<int>? sortOrder,
+    Value<bool>? isArchived,
+  }) {
+    return ClaimLocationsCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      isUnmarked: isUnmarked ?? this.isUnmarked,
+      sortOrder: sortOrder ?? this.sortOrder,
+      isArchived: isArchived ?? this.isArchived,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (isUnmarked.present) {
+      map['is_unmarked'] = Variable<bool>(isUnmarked.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    if (isArchived.present) {
+      map['is_archived'] = Variable<bool>(isArchived.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ClaimLocationsCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('isUnmarked: $isUnmarked, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('isArchived: $isArchived')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $NolRatesTable extends NolRates
+    with TableInfo<$NolRatesTable, NolRateRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $NolRatesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _locationIdMeta = const VerificationMeta(
+    'locationId',
+  );
+  @override
+  late final GeneratedColumn<int> locationId = GeneratedColumn<int>(
+    'location_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<Money, int> amount =
+      GeneratedColumn<int>(
+        'amount',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<Money>($NolRatesTable.$converteramount);
+  static const VerificationMeta _effectiveFromMeta = const VerificationMeta(
+    'effectiveFrom',
+  );
+  @override
+  late final GeneratedColumn<DateTime> effectiveFrom =
+      GeneratedColumn<DateTime>(
+        'effective_from',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: true,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [id, locationId, amount, effectiveFrom];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'nol_rates';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<NolRateRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('location_id')) {
+      context.handle(
+        _locationIdMeta,
+        locationId.isAcceptableOrUnknown(data['location_id']!, _locationIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_locationIdMeta);
+    }
+    if (data.containsKey('effective_from')) {
+      context.handle(
+        _effectiveFromMeta,
+        effectiveFrom.isAcceptableOrUnknown(
+          data['effective_from']!,
+          _effectiveFromMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_effectiveFromMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  NolRateRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return NolRateRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      locationId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}location_id'],
+      )!,
+      amount: $NolRatesTable.$converteramount.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}amount'],
+        )!,
+      ),
+      effectiveFrom: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}effective_from'],
+      )!,
+    );
+  }
+
+  @override
+  $NolRatesTable createAlias(String alias) {
+    return $NolRatesTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<Money, int> $converteramount = const MoneyConverter();
+}
+
+class NolRateRow extends DataClass implements Insertable<NolRateRow> {
+  final int id;
+  final int locationId;
+  final Money amount;
+  final DateTime effectiveFrom;
+  const NolRateRow({
+    required this.id,
+    required this.locationId,
+    required this.amount,
+    required this.effectiveFrom,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['location_id'] = Variable<int>(locationId);
+    {
+      map['amount'] = Variable<int>(
+        $NolRatesTable.$converteramount.toSql(amount),
+      );
+    }
+    map['effective_from'] = Variable<DateTime>(effectiveFrom);
+    return map;
+  }
+
+  NolRatesCompanion toCompanion(bool nullToAbsent) {
+    return NolRatesCompanion(
+      id: Value(id),
+      locationId: Value(locationId),
+      amount: Value(amount),
+      effectiveFrom: Value(effectiveFrom),
+    );
+  }
+
+  factory NolRateRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return NolRateRow(
+      id: serializer.fromJson<int>(json['id']),
+      locationId: serializer.fromJson<int>(json['locationId']),
+      amount: serializer.fromJson<Money>(json['amount']),
+      effectiveFrom: serializer.fromJson<DateTime>(json['effectiveFrom']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'locationId': serializer.toJson<int>(locationId),
+      'amount': serializer.toJson<Money>(amount),
+      'effectiveFrom': serializer.toJson<DateTime>(effectiveFrom),
+    };
+  }
+
+  NolRateRow copyWith({
+    int? id,
+    int? locationId,
+    Money? amount,
+    DateTime? effectiveFrom,
+  }) => NolRateRow(
+    id: id ?? this.id,
+    locationId: locationId ?? this.locationId,
+    amount: amount ?? this.amount,
+    effectiveFrom: effectiveFrom ?? this.effectiveFrom,
+  );
+  NolRateRow copyWithCompanion(NolRatesCompanion data) {
+    return NolRateRow(
+      id: data.id.present ? data.id.value : this.id,
+      locationId: data.locationId.present
+          ? data.locationId.value
+          : this.locationId,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      effectiveFrom: data.effectiveFrom.present
+          ? data.effectiveFrom.value
+          : this.effectiveFrom,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('NolRateRow(')
+          ..write('id: $id, ')
+          ..write('locationId: $locationId, ')
+          ..write('amount: $amount, ')
+          ..write('effectiveFrom: $effectiveFrom')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, locationId, amount, effectiveFrom);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is NolRateRow &&
+          other.id == this.id &&
+          other.locationId == this.locationId &&
+          other.amount == this.amount &&
+          other.effectiveFrom == this.effectiveFrom);
+}
+
+class NolRatesCompanion extends UpdateCompanion<NolRateRow> {
+  final Value<int> id;
+  final Value<int> locationId;
+  final Value<Money> amount;
+  final Value<DateTime> effectiveFrom;
+  const NolRatesCompanion({
+    this.id = const Value.absent(),
+    this.locationId = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.effectiveFrom = const Value.absent(),
+  });
+  NolRatesCompanion.insert({
+    this.id = const Value.absent(),
+    required int locationId,
+    required Money amount,
+    required DateTime effectiveFrom,
+  }) : locationId = Value(locationId),
+       amount = Value(amount),
+       effectiveFrom = Value(effectiveFrom);
+  static Insertable<NolRateRow> custom({
+    Expression<int>? id,
+    Expression<int>? locationId,
+    Expression<int>? amount,
+    Expression<DateTime>? effectiveFrom,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (locationId != null) 'location_id': locationId,
+      if (amount != null) 'amount': amount,
+      if (effectiveFrom != null) 'effective_from': effectiveFrom,
+    });
+  }
+
+  NolRatesCompanion copyWith({
+    Value<int>? id,
+    Value<int>? locationId,
+    Value<Money>? amount,
+    Value<DateTime>? effectiveFrom,
+  }) {
+    return NolRatesCompanion(
+      id: id ?? this.id,
+      locationId: locationId ?? this.locationId,
+      amount: amount ?? this.amount,
+      effectiveFrom: effectiveFrom ?? this.effectiveFrom,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (locationId.present) {
+      map['location_id'] = Variable<int>(locationId.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<int>(
+        $NolRatesTable.$converteramount.toSql(amount.value),
+      );
+    }
+    if (effectiveFrom.present) {
+      map['effective_from'] = Variable<DateTime>(effectiveFrom.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('NolRatesCompanion(')
+          ..write('id: $id, ')
+          ..write('locationId: $locationId, ')
+          ..write('amount: $amount, ')
+          ..write('effectiveFrom: $effectiveFrom')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ClaimBatchesTable extends ClaimBatches
+    with TableInfo<$ClaimBatchesTable, ClaimBatchRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ClaimBatchesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _submittedOnMeta = const VerificationMeta(
+    'submittedOn',
+  );
+  @override
+  late final GeneratedColumn<DateTime> submittedOn = GeneratedColumn<DateTime>(
+    'submitted_on',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _referenceMeta = const VerificationMeta(
+    'reference',
+  );
+  @override
+  late final GeneratedColumn<String> reference = GeneratedColumn<String>(
+    'reference',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _receivedOnMeta = const VerificationMeta(
+    'receivedOn',
+  );
+  @override
+  late final GeneratedColumn<DateTime> receivedOn = GeneratedColumn<DateTime>(
+    'received_on',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    submittedOn,
+    reference,
+    receivedOn,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'claim_batches';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ClaimBatchRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('submitted_on')) {
+      context.handle(
+        _submittedOnMeta,
+        submittedOn.isAcceptableOrUnknown(
+          data['submitted_on']!,
+          _submittedOnMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_submittedOnMeta);
+    }
+    if (data.containsKey('reference')) {
+      context.handle(
+        _referenceMeta,
+        reference.isAcceptableOrUnknown(data['reference']!, _referenceMeta),
+      );
+    }
+    if (data.containsKey('received_on')) {
+      context.handle(
+        _receivedOnMeta,
+        receivedOn.isAcceptableOrUnknown(data['received_on']!, _receivedOnMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ClaimBatchRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ClaimBatchRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      submittedOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}submitted_on'],
+      )!,
+      reference: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reference'],
+      ),
+      receivedOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}received_on'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ClaimBatchesTable createAlias(String alias) {
+    return $ClaimBatchesTable(attachedDatabase, alias);
+  }
+}
+
+class ClaimBatchRow extends DataClass implements Insertable<ClaimBatchRow> {
+  final int id;
+  final DateTime submittedOn;
+
+  /// The ERPNext reference, e.g. HR-EXP-2026-00091.
+  final String? reference;
+  final DateTime? receivedOn;
+  final DateTime createdAt;
+  const ClaimBatchRow({
+    required this.id,
+    required this.submittedOn,
+    this.reference,
+    this.receivedOn,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['submitted_on'] = Variable<DateTime>(submittedOn);
+    if (!nullToAbsent || reference != null) {
+      map['reference'] = Variable<String>(reference);
+    }
+    if (!nullToAbsent || receivedOn != null) {
+      map['received_on'] = Variable<DateTime>(receivedOn);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  ClaimBatchesCompanion toCompanion(bool nullToAbsent) {
+    return ClaimBatchesCompanion(
+      id: Value(id),
+      submittedOn: Value(submittedOn),
+      reference: reference == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reference),
+      receivedOn: receivedOn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(receivedOn),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory ClaimBatchRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ClaimBatchRow(
+      id: serializer.fromJson<int>(json['id']),
+      submittedOn: serializer.fromJson<DateTime>(json['submittedOn']),
+      reference: serializer.fromJson<String?>(json['reference']),
+      receivedOn: serializer.fromJson<DateTime?>(json['receivedOn']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'submittedOn': serializer.toJson<DateTime>(submittedOn),
+      'reference': serializer.toJson<String?>(reference),
+      'receivedOn': serializer.toJson<DateTime?>(receivedOn),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  ClaimBatchRow copyWith({
+    int? id,
+    DateTime? submittedOn,
+    Value<String?> reference = const Value.absent(),
+    Value<DateTime?> receivedOn = const Value.absent(),
+    DateTime? createdAt,
+  }) => ClaimBatchRow(
+    id: id ?? this.id,
+    submittedOn: submittedOn ?? this.submittedOn,
+    reference: reference.present ? reference.value : this.reference,
+    receivedOn: receivedOn.present ? receivedOn.value : this.receivedOn,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  ClaimBatchRow copyWithCompanion(ClaimBatchesCompanion data) {
+    return ClaimBatchRow(
+      id: data.id.present ? data.id.value : this.id,
+      submittedOn: data.submittedOn.present
+          ? data.submittedOn.value
+          : this.submittedOn,
+      reference: data.reference.present ? data.reference.value : this.reference,
+      receivedOn: data.receivedOn.present
+          ? data.receivedOn.value
+          : this.receivedOn,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ClaimBatchRow(')
+          ..write('id: $id, ')
+          ..write('submittedOn: $submittedOn, ')
+          ..write('reference: $reference, ')
+          ..write('receivedOn: $receivedOn, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, submittedOn, reference, receivedOn, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ClaimBatchRow &&
+          other.id == this.id &&
+          other.submittedOn == this.submittedOn &&
+          other.reference == this.reference &&
+          other.receivedOn == this.receivedOn &&
+          other.createdAt == this.createdAt);
+}
+
+class ClaimBatchesCompanion extends UpdateCompanion<ClaimBatchRow> {
+  final Value<int> id;
+  final Value<DateTime> submittedOn;
+  final Value<String?> reference;
+  final Value<DateTime?> receivedOn;
+  final Value<DateTime> createdAt;
+  const ClaimBatchesCompanion({
+    this.id = const Value.absent(),
+    this.submittedOn = const Value.absent(),
+    this.reference = const Value.absent(),
+    this.receivedOn = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  ClaimBatchesCompanion.insert({
+    this.id = const Value.absent(),
+    required DateTime submittedOn,
+    this.reference = const Value.absent(),
+    this.receivedOn = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  }) : submittedOn = Value(submittedOn);
+  static Insertable<ClaimBatchRow> custom({
+    Expression<int>? id,
+    Expression<DateTime>? submittedOn,
+    Expression<String>? reference,
+    Expression<DateTime>? receivedOn,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (submittedOn != null) 'submitted_on': submittedOn,
+      if (reference != null) 'reference': reference,
+      if (receivedOn != null) 'received_on': receivedOn,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  ClaimBatchesCompanion copyWith({
+    Value<int>? id,
+    Value<DateTime>? submittedOn,
+    Value<String?>? reference,
+    Value<DateTime?>? receivedOn,
+    Value<DateTime>? createdAt,
+  }) {
+    return ClaimBatchesCompanion(
+      id: id ?? this.id,
+      submittedOn: submittedOn ?? this.submittedOn,
+      reference: reference ?? this.reference,
+      receivedOn: receivedOn ?? this.receivedOn,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (submittedOn.present) {
+      map['submitted_on'] = Variable<DateTime>(submittedOn.value);
+    }
+    if (reference.present) {
+      map['reference'] = Variable<String>(reference.value);
+    }
+    if (receivedOn.present) {
+      map['received_on'] = Variable<DateTime>(receivedOn.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ClaimBatchesCompanion(')
+          ..write('id: $id, ')
+          ..write('submittedOn: $submittedOn, ')
+          ..write('reference: $reference, ')
+          ..write('receivedOn: $receivedOn, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -28963,6 +30383,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $TransactionTemplatesTable(this);
   late final $TransactionTemplateTagsTable transactionTemplateTags =
       $TransactionTemplateTagsTable(this);
+  late final $ClaimLocationsTable claimLocations = $ClaimLocationsTable(this);
+  late final $NolRatesTable nolRates = $NolRatesTable(this);
+  late final $ClaimBatchesTable claimBatches = $ClaimBatchesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -29013,6 +30436,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     categoryTemplateItems,
     transactionTemplates,
     transactionTemplateTags,
+    claimLocations,
+    nolRates,
+    claimBatches,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -33014,6 +34440,9 @@ typedef $$CategoriesTableCreateCompanionBuilder =
       Value<int> sortOrder,
       Value<int?> parentId,
       Value<int?> modeId,
+      Value<bool> claimDefault,
+      Value<Money?> claimCap,
+      Value<bool> nolApplies,
     });
 typedef $$CategoriesTableUpdateCompanionBuilder =
     CategoriesCompanion Function({
@@ -33026,6 +34455,9 @@ typedef $$CategoriesTableUpdateCompanionBuilder =
       Value<int> sortOrder,
       Value<int?> parentId,
       Value<int?> modeId,
+      Value<bool> claimDefault,
+      Value<Money?> claimCap,
+      Value<bool> nolApplies,
     });
 
 final class $$CategoriesTableReferences
@@ -33428,6 +34860,22 @@ class $$CategoriesTableFilterComposer
 
   ColumnFilters<int> get parentId => $composableBuilder(
     column: $table.parentId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get claimDefault => $composableBuilder(
+    column: $table.claimDefault,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<Money?, Money, int> get claimCap =>
+      $composableBuilder(
+        column: $table.claimCap,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<bool> get nolApplies => $composableBuilder(
+    column: $table.nolApplies,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -33879,6 +35327,21 @@ class $$CategoriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get claimDefault => $composableBuilder(
+    column: $table.claimDefault,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get claimCap => $composableBuilder(
+    column: $table.claimCap,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get nolApplies => $composableBuilder(
+    column: $table.nolApplies,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ModesTableOrderingComposer get modeId {
     final $$ModesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -33939,6 +35402,19 @@ class $$CategoriesTableAnnotationComposer
 
   GeneratedColumn<int> get parentId =>
       $composableBuilder(column: $table.parentId, builder: (column) => column);
+
+  GeneratedColumn<bool> get claimDefault => $composableBuilder(
+    column: $table.claimDefault,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<Money?, int> get claimCap =>
+      $composableBuilder(column: $table.claimCap, builder: (column) => column);
+
+  GeneratedColumn<bool> get nolApplies => $composableBuilder(
+    column: $table.nolApplies,
+    builder: (column) => column,
+  );
 
   $$ModesTableAnnotationComposer get modeId {
     final $$ModesTableAnnotationComposer composer = $composerBuilder(
@@ -34396,6 +35872,9 @@ class $$CategoriesTableTableManager
                 Value<int> sortOrder = const Value.absent(),
                 Value<int?> parentId = const Value.absent(),
                 Value<int?> modeId = const Value.absent(),
+                Value<bool> claimDefault = const Value.absent(),
+                Value<Money?> claimCap = const Value.absent(),
+                Value<bool> nolApplies = const Value.absent(),
               }) => CategoriesCompanion(
                 id: id,
                 name: name,
@@ -34406,6 +35885,9 @@ class $$CategoriesTableTableManager
                 sortOrder: sortOrder,
                 parentId: parentId,
                 modeId: modeId,
+                claimDefault: claimDefault,
+                claimCap: claimCap,
+                nolApplies: nolApplies,
               ),
           createCompanionCallback:
               ({
@@ -34418,6 +35900,9 @@ class $$CategoriesTableTableManager
                 Value<int> sortOrder = const Value.absent(),
                 Value<int?> parentId = const Value.absent(),
                 Value<int?> modeId = const Value.absent(),
+                Value<bool> claimDefault = const Value.absent(),
+                Value<Money?> claimCap = const Value.absent(),
+                Value<bool> nolApplies = const Value.absent(),
               }) => CategoriesCompanion.insert(
                 id: id,
                 name: name,
@@ -34428,6 +35913,9 @@ class $$CategoriesTableTableManager
                 sortOrder: sortOrder,
                 parentId: parentId,
                 modeId: modeId,
+                claimDefault: claimDefault,
+                claimCap: claimCap,
+                nolApplies: nolApplies,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -36950,6 +38438,10 @@ typedef $$TransactionsTableCreateCompanionBuilder =
       Value<Money?> toAmount,
       Value<String?> toCurrencyCode,
       Value<int?> toFxRateToBaseMicros,
+      Value<bool?> claimable,
+      Value<int?> claimLocationId,
+      Value<ClaimStatus> claimStatus,
+      Value<int?> claimBatchId,
       Value<bool> fxRateManual,
       Value<String?> customIcon,
     });
@@ -36980,6 +38472,10 @@ typedef $$TransactionsTableUpdateCompanionBuilder =
       Value<Money?> toAmount,
       Value<String?> toCurrencyCode,
       Value<int?> toFxRateToBaseMicros,
+      Value<bool?> claimable,
+      Value<int?> claimLocationId,
+      Value<ClaimStatus> claimStatus,
+      Value<int?> claimBatchId,
       Value<bool> fxRateManual,
       Value<String?> customIcon,
     });
@@ -37387,6 +38883,27 @@ class $$TransactionsTableFilterComposer
 
   ColumnFilters<int> get toFxRateToBaseMicros => $composableBuilder(
     column: $table.toFxRateToBaseMicros,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get claimable => $composableBuilder(
+    column: $table.claimable,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get claimLocationId => $composableBuilder(
+    column: $table.claimLocationId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<ClaimStatus, ClaimStatus, String>
+  get claimStatus => $composableBuilder(
+    column: $table.claimStatus,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<int> get claimBatchId => $composableBuilder(
+    column: $table.claimBatchId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -37836,6 +39353,26 @@ class $$TransactionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get claimable => $composableBuilder(
+    column: $table.claimable,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get claimLocationId => $composableBuilder(
+    column: $table.claimLocationId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get claimStatus => $composableBuilder(
+    column: $table.claimStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get claimBatchId => $composableBuilder(
+    column: $table.claimBatchId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get fxRateManual => $composableBuilder(
     column: $table.fxRateManual,
     builder: (column) => ColumnOrderings(column),
@@ -38083,6 +39620,25 @@ class $$TransactionsTableAnnotationComposer
 
   GeneratedColumn<int> get toFxRateToBaseMicros => $composableBuilder(
     column: $table.toFxRateToBaseMicros,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get claimable =>
+      $composableBuilder(column: $table.claimable, builder: (column) => column);
+
+  GeneratedColumn<int> get claimLocationId => $composableBuilder(
+    column: $table.claimLocationId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<ClaimStatus, String> get claimStatus =>
+      $composableBuilder(
+        column: $table.claimStatus,
+        builder: (column) => column,
+      );
+
+  GeneratedColumn<int> get claimBatchId => $composableBuilder(
+    column: $table.claimBatchId,
     builder: (column) => column,
   );
 
@@ -38503,6 +40059,10 @@ class $$TransactionsTableTableManager
                 Value<Money?> toAmount = const Value.absent(),
                 Value<String?> toCurrencyCode = const Value.absent(),
                 Value<int?> toFxRateToBaseMicros = const Value.absent(),
+                Value<bool?> claimable = const Value.absent(),
+                Value<int?> claimLocationId = const Value.absent(),
+                Value<ClaimStatus> claimStatus = const Value.absent(),
+                Value<int?> claimBatchId = const Value.absent(),
                 Value<bool> fxRateManual = const Value.absent(),
                 Value<String?> customIcon = const Value.absent(),
               }) => TransactionsCompanion(
@@ -38531,6 +40091,10 @@ class $$TransactionsTableTableManager
                 toAmount: toAmount,
                 toCurrencyCode: toCurrencyCode,
                 toFxRateToBaseMicros: toFxRateToBaseMicros,
+                claimable: claimable,
+                claimLocationId: claimLocationId,
+                claimStatus: claimStatus,
+                claimBatchId: claimBatchId,
                 fxRateManual: fxRateManual,
                 customIcon: customIcon,
               ),
@@ -38561,6 +40125,10 @@ class $$TransactionsTableTableManager
                 Value<Money?> toAmount = const Value.absent(),
                 Value<String?> toCurrencyCode = const Value.absent(),
                 Value<int?> toFxRateToBaseMicros = const Value.absent(),
+                Value<bool?> claimable = const Value.absent(),
+                Value<int?> claimLocationId = const Value.absent(),
+                Value<ClaimStatus> claimStatus = const Value.absent(),
+                Value<int?> claimBatchId = const Value.absent(),
                 Value<bool> fxRateManual = const Value.absent(),
                 Value<String?> customIcon = const Value.absent(),
               }) => TransactionsCompanion.insert(
@@ -38589,6 +40157,10 @@ class $$TransactionsTableTableManager
                 toAmount: toAmount,
                 toCurrencyCode: toCurrencyCode,
                 toFxRateToBaseMicros: toFxRateToBaseMicros,
+                claimable: claimable,
+                claimLocationId: claimLocationId,
+                claimStatus: claimStatus,
+                claimBatchId: claimBatchId,
                 fxRateManual: fxRateManual,
                 customIcon: customIcon,
               ),
@@ -57594,6 +59166,585 @@ typedef $$TransactionTemplateTagsTableProcessedTableManager =
       TransactionTemplateTagRow,
       PrefetchHooks Function({bool templateId, bool tagId})
     >;
+typedef $$ClaimLocationsTableCreateCompanionBuilder =
+    ClaimLocationsCompanion Function({
+      Value<int> id,
+      required String name,
+      Value<bool> isUnmarked,
+      Value<int> sortOrder,
+      Value<bool> isArchived,
+    });
+typedef $$ClaimLocationsTableUpdateCompanionBuilder =
+    ClaimLocationsCompanion Function({
+      Value<int> id,
+      Value<String> name,
+      Value<bool> isUnmarked,
+      Value<int> sortOrder,
+      Value<bool> isArchived,
+    });
+
+class $$ClaimLocationsTableFilterComposer
+    extends Composer<_$AppDatabase, $ClaimLocationsTable> {
+  $$ClaimLocationsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isUnmarked => $composableBuilder(
+    column: $table.isUnmarked,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isArchived => $composableBuilder(
+    column: $table.isArchived,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ClaimLocationsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ClaimLocationsTable> {
+  $$ClaimLocationsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isUnmarked => $composableBuilder(
+    column: $table.isUnmarked,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isArchived => $composableBuilder(
+    column: $table.isArchived,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ClaimLocationsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ClaimLocationsTable> {
+  $$ClaimLocationsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<bool> get isUnmarked => $composableBuilder(
+    column: $table.isUnmarked,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<bool> get isArchived => $composableBuilder(
+    column: $table.isArchived,
+    builder: (column) => column,
+  );
+}
+
+class $$ClaimLocationsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ClaimLocationsTable,
+          ClaimLocationRow,
+          $$ClaimLocationsTableFilterComposer,
+          $$ClaimLocationsTableOrderingComposer,
+          $$ClaimLocationsTableAnnotationComposer,
+          $$ClaimLocationsTableCreateCompanionBuilder,
+          $$ClaimLocationsTableUpdateCompanionBuilder,
+          (
+            ClaimLocationRow,
+            BaseReferences<
+              _$AppDatabase,
+              $ClaimLocationsTable,
+              ClaimLocationRow
+            >,
+          ),
+          ClaimLocationRow,
+          PrefetchHooks Function()
+        > {
+  $$ClaimLocationsTableTableManager(
+    _$AppDatabase db,
+    $ClaimLocationsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ClaimLocationsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ClaimLocationsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ClaimLocationsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<bool> isUnmarked = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<bool> isArchived = const Value.absent(),
+              }) => ClaimLocationsCompanion(
+                id: id,
+                name: name,
+                isUnmarked: isUnmarked,
+                sortOrder: sortOrder,
+                isArchived: isArchived,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String name,
+                Value<bool> isUnmarked = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<bool> isArchived = const Value.absent(),
+              }) => ClaimLocationsCompanion.insert(
+                id: id,
+                name: name,
+                isUnmarked: isUnmarked,
+                sortOrder: sortOrder,
+                isArchived: isArchived,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ClaimLocationsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ClaimLocationsTable,
+      ClaimLocationRow,
+      $$ClaimLocationsTableFilterComposer,
+      $$ClaimLocationsTableOrderingComposer,
+      $$ClaimLocationsTableAnnotationComposer,
+      $$ClaimLocationsTableCreateCompanionBuilder,
+      $$ClaimLocationsTableUpdateCompanionBuilder,
+      (
+        ClaimLocationRow,
+        BaseReferences<_$AppDatabase, $ClaimLocationsTable, ClaimLocationRow>,
+      ),
+      ClaimLocationRow,
+      PrefetchHooks Function()
+    >;
+typedef $$NolRatesTableCreateCompanionBuilder =
+    NolRatesCompanion Function({
+      Value<int> id,
+      required int locationId,
+      required Money amount,
+      required DateTime effectiveFrom,
+    });
+typedef $$NolRatesTableUpdateCompanionBuilder =
+    NolRatesCompanion Function({
+      Value<int> id,
+      Value<int> locationId,
+      Value<Money> amount,
+      Value<DateTime> effectiveFrom,
+    });
+
+class $$NolRatesTableFilterComposer
+    extends Composer<_$AppDatabase, $NolRatesTable> {
+  $$NolRatesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get locationId => $composableBuilder(
+    column: $table.locationId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<Money, Money, int> get amount =>
+      $composableBuilder(
+        column: $table.amount,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<DateTime> get effectiveFrom => $composableBuilder(
+    column: $table.effectiveFrom,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$NolRatesTableOrderingComposer
+    extends Composer<_$AppDatabase, $NolRatesTable> {
+  $$NolRatesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get locationId => $composableBuilder(
+    column: $table.locationId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get effectiveFrom => $composableBuilder(
+    column: $table.effectiveFrom,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$NolRatesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $NolRatesTable> {
+  $$NolRatesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get locationId => $composableBuilder(
+    column: $table.locationId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<Money, int> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get effectiveFrom => $composableBuilder(
+    column: $table.effectiveFrom,
+    builder: (column) => column,
+  );
+}
+
+class $$NolRatesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $NolRatesTable,
+          NolRateRow,
+          $$NolRatesTableFilterComposer,
+          $$NolRatesTableOrderingComposer,
+          $$NolRatesTableAnnotationComposer,
+          $$NolRatesTableCreateCompanionBuilder,
+          $$NolRatesTableUpdateCompanionBuilder,
+          (
+            NolRateRow,
+            BaseReferences<_$AppDatabase, $NolRatesTable, NolRateRow>,
+          ),
+          NolRateRow,
+          PrefetchHooks Function()
+        > {
+  $$NolRatesTableTableManager(_$AppDatabase db, $NolRatesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$NolRatesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$NolRatesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$NolRatesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> locationId = const Value.absent(),
+                Value<Money> amount = const Value.absent(),
+                Value<DateTime> effectiveFrom = const Value.absent(),
+              }) => NolRatesCompanion(
+                id: id,
+                locationId: locationId,
+                amount: amount,
+                effectiveFrom: effectiveFrom,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int locationId,
+                required Money amount,
+                required DateTime effectiveFrom,
+              }) => NolRatesCompanion.insert(
+                id: id,
+                locationId: locationId,
+                amount: amount,
+                effectiveFrom: effectiveFrom,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$NolRatesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $NolRatesTable,
+      NolRateRow,
+      $$NolRatesTableFilterComposer,
+      $$NolRatesTableOrderingComposer,
+      $$NolRatesTableAnnotationComposer,
+      $$NolRatesTableCreateCompanionBuilder,
+      $$NolRatesTableUpdateCompanionBuilder,
+      (NolRateRow, BaseReferences<_$AppDatabase, $NolRatesTable, NolRateRow>),
+      NolRateRow,
+      PrefetchHooks Function()
+    >;
+typedef $$ClaimBatchesTableCreateCompanionBuilder =
+    ClaimBatchesCompanion Function({
+      Value<int> id,
+      required DateTime submittedOn,
+      Value<String?> reference,
+      Value<DateTime?> receivedOn,
+      Value<DateTime> createdAt,
+    });
+typedef $$ClaimBatchesTableUpdateCompanionBuilder =
+    ClaimBatchesCompanion Function({
+      Value<int> id,
+      Value<DateTime> submittedOn,
+      Value<String?> reference,
+      Value<DateTime?> receivedOn,
+      Value<DateTime> createdAt,
+    });
+
+class $$ClaimBatchesTableFilterComposer
+    extends Composer<_$AppDatabase, $ClaimBatchesTable> {
+  $$ClaimBatchesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get submittedOn => $composableBuilder(
+    column: $table.submittedOn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reference => $composableBuilder(
+    column: $table.reference,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get receivedOn => $composableBuilder(
+    column: $table.receivedOn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ClaimBatchesTableOrderingComposer
+    extends Composer<_$AppDatabase, $ClaimBatchesTable> {
+  $$ClaimBatchesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get submittedOn => $composableBuilder(
+    column: $table.submittedOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reference => $composableBuilder(
+    column: $table.reference,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get receivedOn => $composableBuilder(
+    column: $table.receivedOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ClaimBatchesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ClaimBatchesTable> {
+  $$ClaimBatchesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get submittedOn => $composableBuilder(
+    column: $table.submittedOn,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get reference =>
+      $composableBuilder(column: $table.reference, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get receivedOn => $composableBuilder(
+    column: $table.receivedOn,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$ClaimBatchesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ClaimBatchesTable,
+          ClaimBatchRow,
+          $$ClaimBatchesTableFilterComposer,
+          $$ClaimBatchesTableOrderingComposer,
+          $$ClaimBatchesTableAnnotationComposer,
+          $$ClaimBatchesTableCreateCompanionBuilder,
+          $$ClaimBatchesTableUpdateCompanionBuilder,
+          (
+            ClaimBatchRow,
+            BaseReferences<_$AppDatabase, $ClaimBatchesTable, ClaimBatchRow>,
+          ),
+          ClaimBatchRow,
+          PrefetchHooks Function()
+        > {
+  $$ClaimBatchesTableTableManager(_$AppDatabase db, $ClaimBatchesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ClaimBatchesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ClaimBatchesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ClaimBatchesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<DateTime> submittedOn = const Value.absent(),
+                Value<String?> reference = const Value.absent(),
+                Value<DateTime?> receivedOn = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => ClaimBatchesCompanion(
+                id: id,
+                submittedOn: submittedOn,
+                reference: reference,
+                receivedOn: receivedOn,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required DateTime submittedOn,
+                Value<String?> reference = const Value.absent(),
+                Value<DateTime?> receivedOn = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => ClaimBatchesCompanion.insert(
+                id: id,
+                submittedOn: submittedOn,
+                reference: reference,
+                receivedOn: receivedOn,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ClaimBatchesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ClaimBatchesTable,
+      ClaimBatchRow,
+      $$ClaimBatchesTableFilterComposer,
+      $$ClaimBatchesTableOrderingComposer,
+      $$ClaimBatchesTableAnnotationComposer,
+      $$ClaimBatchesTableCreateCompanionBuilder,
+      $$ClaimBatchesTableUpdateCompanionBuilder,
+      (
+        ClaimBatchRow,
+        BaseReferences<_$AppDatabase, $ClaimBatchesTable, ClaimBatchRow>,
+      ),
+      ClaimBatchRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -57690,4 +59841,10 @@ class $AppDatabaseManager {
         _db,
         _db.transactionTemplateTags,
       );
+  $$ClaimLocationsTableTableManager get claimLocations =>
+      $$ClaimLocationsTableTableManager(_db, _db.claimLocations);
+  $$NolRatesTableTableManager get nolRates =>
+      $$NolRatesTableTableManager(_db, _db.nolRates);
+  $$ClaimBatchesTableTableManager get claimBatches =>
+      $$ClaimBatchesTableTableManager(_db, _db.claimBatches);
 }
