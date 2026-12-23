@@ -21,7 +21,7 @@ void main() {
   // Release channels that may carry READ_SMS. The beta pre-release does, as
   // a separate opt-in APK (xpenc-beta-sms-arm64-v8a.apk) next to normal
   // ones that don't — see the test below and the workflow's aapt2 gate.
-  const shipsSms = <String>{'beta-release.yml'};
+  const shipsSms = <String>{'beta-release.yml', 'build.yml'};
 
   String read(String path) => File(path).readAsStringSync();
 
@@ -154,6 +154,7 @@ void main() {
 
     expect(kotlin, contains('package com.yash.xpenc'));
     expect(gradle, contains('namespace = "com.yash.xpenc"'));
-    expect(gradle, contains('applicationId = "com.yash.xpenc"'));
+    // The personal fork installs as its own app beside upstream XPENC.
+    expect(gradle, contains('applicationId = "com.azharlab.finance"'));
   });
 }

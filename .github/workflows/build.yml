@@ -1,0 +1,169 @@
+# Personal build for Azhar's fork.
+#
+# Every push to a branch (except ci-logs) regenerates Drift code, runs
+# analyze and the tests, and builds the arm64 APK with SMS capture on.
+# Generated files that changed are committed back to the branch.
+# A short log goes to the `ci-logs` branch (logs/<branch>.txt) so results
+# can be read without opening the Actions page, and the APK is attached to a
+# pre-release named build-<branch> for download on the phone.
+name: Build APK (personal)
+
+on:
+  push:
+    branches-ignore: [ci-logs]
+    paths-ignore:
+      - "website/**"
+      - "**.md"
+      - "docs/**"
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      BRANCH: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.38.9"
+          channel: stable
+          cache: true
+
+      - name: SQLite for tests
+        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+
+      - name: Prepare log
+        run: |
+          mkdir -p "$RUNNER_TEMP/log"
+          {
+            echo "branch: $BRANCH"
+            echo "commit: $GITHUB_SHA"
+            echo "run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo "date: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } > "$RUNNER_TEMP/log/summary.txt"
+
+      - name: pub get
+        id: pubget
+        continue-on-error: true
+        run: flutter pub get 2>&1 | tee "$RUNNER_TEMP/log/pubget.txt"; exit ${PIPESTATUS[0]}
+
+      - name: Generate code
+        id: codegen
+        continue-on-error: true
+        run: dart run build_runner build --delete-conflicting-outputs 2>&1 | tail -n 80 | tee "$RUNNER_TEMP/log/codegen.txt"; exit ${PIPESTATUS[0]}
+
+      - name: Commit generated files
+        if: steps.codegen.outcome == 'success'
+        run: |
+          git config user.name "build-bot"
+          git config user.email "build-bot@users.noreply.github.com"
+          git add -A lib pubspec.lock
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: regenerate code and lockfile [build-bot]"
+            git push origin "HEAD:$BRANCH" || echo "push of generated files failed" >> "$RUNNER_TEMP/log/summary.txt"
+          fi
+
+      - name: Analyze
+        id: analyze
+        continue-on-error: true
+        run: flutter analyze --no-fatal-infos 2>&1 | tee "$RUNNER_TEMP/log/analyze.txt"; exit ${PIPESTATUS[0]}
+
+      - name: Test
+        id: test
+        continue-on-error: true
+        run: flutter test --reporter expanded 2>&1 > "$RUNNER_TEMP/log/test-full.txt"; rc=$?; grep -nE "\[E\]|Some tests failed|All tests passed|Error:|error:|Expected:|Actual:|Which:" "$RUNNER_TEMP/log/test-full.txt" | head -n 300 > "$RUNNER_TEMP/log/test.txt"; tail -n 5 "$RUNNER_TEMP/log/test-full.txt" >> "$RUNNER_TEMP/log/test.txt"; exit $rc
+
+      - name: Signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PW: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$GITHUB_WORKSPACE/android/release.jks"
+            {
+              echo "storeFile=$GITHUB_WORKSPACE/android/release.jks"
+              echo "storePassword=$STORE_PW"
+              echo "keyPassword=$KEY_PW"
+              echo "keyAlias=$KEY_ALIAS"
+            } > android/key.properties
+            echo "signing: release key" >> "$RUNNER_TEMP/log/summary.txt"
+          else
+            echo "signing: DEBUG key (repository secrets not set)" >> "$RUNNER_TEMP/log/summary.txt"
+          fi
+
+      - name: Build APK
+        id: build
+        continue-on-error: true
+        run: flutter build apk --release --split-per-abi --target-platform android-arm64 --dart-define=XPENC_SMS=on 2>&1 | tail -n 120 | tee "$RUNNER_TEMP/log/build.txt"; exit ${PIPESTATUS[0]}
+
+      - name: Publish APK
+        if: steps.build.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SAFE=$(echo "$BRANCH" | tr '/' '-')
+          TAG="build-$SAFE"
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "xpenc-azhar-$SAFE.apk"
+          gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$TAG" "xpenc-azhar-$SAFE.apk" --prerelease \
+            --target "$GITHUB_SHA" --title "Build: $BRANCH" \
+            --notes "Automatic build of $BRANCH at $GITHUB_SHA."
+          echo "apk: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG/xpenc-azhar-$SAFE.apk" >> "$RUNNER_TEMP/log/summary.txt"
+
+      - name: Write log to ci-logs branch
+        if: always()
+        run: |
+          {
+            echo "pubget: ${{ steps.pubget.outcome }}"
+            echo "codegen: ${{ steps.codegen.outcome }}"
+            echo "analyze: ${{ steps.analyze.outcome }}"
+            echo "test: ${{ steps.test.outcome }}"
+            echo "build: ${{ steps.build.outcome }}"
+          } >> "$RUNNER_TEMP/log/summary.txt"
+          SAFE=$(echo "$BRANCH" | tr '/' '-')
+          OUT="$RUNNER_TEMP/out.txt"
+          {
+            cat "$RUNNER_TEMP/log/summary.txt"
+            for part in pubget codegen analyze test build; do
+              f="$RUNNER_TEMP/log/$part.txt"
+              [ -f "$f" ] || continue
+              echo; echo "===== $part ====="
+              grep -vE "^\s*$" "$f" | grep -vE "No issues found|^Analyzing" | tail -n 250
+            done
+          } > "$OUT"
+          git config user.name "build-bot"
+          git config user.email "build-bot@users.noreply.github.com"
+          cd "$RUNNER_TEMP"
+          rm -rf logs-repo
+          if git clone --depth 1 --branch ci-logs "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" logs-repo 2>/dev/null; then
+            cd logs-repo
+          else
+            mkdir logs-repo && cd logs-repo && git init -q -b ci-logs
+            git remote add origin "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY"
+          fi
+          mkdir -p logs
+          cp "$OUT" "logs/$SAFE.txt"
+          git add logs
+          git -c user.name=build-bot -c user.email=build-bot@users.noreply.github.com commit -qm "log: $BRANCH $GITHUB_SHA" || true
+          for i in 1 2 3; do git push -q origin HEAD:ci-logs && break; git pull -q --rebase origin ci-logs || true; done
+
+      - name: Fail if a step failed
+        if: steps.codegen.outcome != 'success' || steps.analyze.outcome != 'success' || steps.test.outcome != 'success' || steps.build.outcome != 'success'
+        run: exit 1
