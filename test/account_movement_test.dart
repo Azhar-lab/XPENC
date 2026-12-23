@@ -20,6 +20,7 @@ TransactionRow _transfer({
   needsAmountReview: false,
   isNct: false,
   fxRateManual: false,
+  claimStatus: ClaimStatus.none,
   toAmount: toAmount,
 );
 
