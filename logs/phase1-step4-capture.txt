@@ -1,12 +1,14 @@
 branch: phase1/step4-capture
-commit: 8fb8280e81539f23d5e060d560e886c05720ba5b
-run: https://github.com/Azhar-lab/XPENC/actions/runs/51358072892
-date: 2026-12-23T14:38:34Z
+commit: 504910a6c63ed5ddd5083092fc6dbdfdafda4784
+run: https://github.com/Azhar-lab/XPENC/actions/runs/51362635517
+date: 2026-12-23T15:00:19Z
+signing: DEBUG key (repository secrets not set)
+apk: https://github.com/Azhar-lab/XPENC/releases/download/build-phase1-step4-capture/xpenc-azhar-phase1-step4-capture.apk
 pubget: success
 codegen: success
-analyze: failure
-test: cancelled
-build: skipped
+analyze: success
+test: failure
+build: success
 
 ===== pubget =====
 Resolving dependencies...
@@ -122,16 +124,17 @@ Try `flutter pub outdated` for more information.
   3s compiling builders/jit
   4s compiling builders/jit
   5s compiling builders/jit
+  6s compiling builders/jit
 Running build hooks...Running build hooks...W These options have been removed and were ignored: --delete-conflicting-outputs
   0s drift_dev on 2244 inputs; integration_test/ios_screenshots_test.dart
-  24s drift_dev on 2244 inputs: 1 output; spent 16s analyzing, 5s sdk, 3s resolving; lib/app.dart
-  25s drift_dev on 2244 inputs: 385 output; spent 16s analyzing, 5s sdk, 4s resolving; test/change_payment_test.dart
-  26s drift_dev on 2244 inputs: 541 output; spent 17s analyzing, 5s sdk, 4s resolving; test/upi_launcher_test.dart
-  30s drift_dev on 2244 inputs: 557 output; spent 20s analyzing, 5s sdk, 4s resolving; tool/l10n/wrap_strings.dart
-  31s drift_dev on 2244 inputs: 561 output; spent 21s analyzing, 5s sdk, 4s resolving; integration_test/ios_screenshots_test.dart
-  56s drift_dev on 2244 inputs: 663 output, 16 no-op; spent 45s analyzing, 5s sdk, 4s resolving, 1s building; lib/data/mode_providers.dart
-  78s drift_dev on 2244 inputs: 667 output, 16 no-op; spent 67s analyzing, 5s sdk, 4s resolving, 1s building; lib/features/about/about_screen.dart
-  79s drift_dev on 2244 inputs: 1103 output, 20 no-op; spent 68s analyzing, 5s sdk, 4s resolving, 2s building; integration_test/ios_screenshots_test.dart.types.temp.dart
+  26s drift_dev on 2244 inputs: 1 output; spent 17s analyzing, 5s sdk, 4s resolving; lib/app.dart
+  27s drift_dev on 2244 inputs: 325 output; spent 17s analyzing, 5s sdk, 4s resolving; test/account_movement_test.dart
+  28s drift_dev on 2244 inputs: 464 output; spent 18s analyzing, 5s sdk, 4s resolving; test/modes_fixes_test.dart
+  33s drift_dev on 2244 inputs: 557 output; spent 22s analyzing, 5s sdk, 5s resolving; tool/l10n/wrap_strings.dart
+  34s drift_dev on 2244 inputs: 561 output; spent 23s analyzing, 5s sdk, 5s resolving; integration_test/ios_screenshots_test.dart
+  70s drift_dev on 2244 inputs: 663 output, 16 no-op; spent 58s analyzing, 5s sdk, 5s resolving, 1s building; lib/data/mode_providers.dart
+  103s drift_dev on 2244 inputs: 667 output, 16 no-op; spent 91s analyzing, 5s sdk, 5s resolving, 1s building; lib/features/about/about_screen.dart
+  104s drift_dev on 2244 inputs: 1010 output, 18 no-op; spent 91s analyzing, 5s sdk, 5s resolving, 2s building; test/modes_v2_test.dart
 W drift_dev on lib/data/database.dart:
   Duplicate orderings/filters detected for field "modesRefs" on table "$AccountsTable". Filter and orderings for this field wont be generated. Use the @ReferenceName() annotation to resolve this issue. See https://drift.simonbinder.eu/docs/manager/#name-clashes for more information
 W drift_dev on lib/data/database.dart:
@@ -156,21 +159,163 @@ W drift_dev on lib/data/database.dart:
   Duplicate orderings/filters detected for field "transactionLinksRefs" on table "$TransactionsTable". Filter and orderings for this field wont be generated. Use the @ReferenceName() annotation to resolve this issue. See https://drift.simonbinder.eu/docs/manager/#name-clashes for more information
 W drift_dev on lib/data/database.dart:
   Duplicate orderings/filters detected for field "transactionLinksRefs" on table "$TransactionsTable". Filter and orderings for this field wont be generated. Use the @ReferenceName() annotation to resolve this issue. See https://drift.simonbinder.eu/docs/manager/#name-clashes for more information
-  81s drift_dev on 2244 inputs: 117 skipped, 1104 output, 136 no-op; spent 68s analyzing, 5s sdk, 4s resolving, 4s building; lib/data/database.dart.types.temp.dart
-  82s drift_dev on 2244 inputs: 238 skipped, 1104 output, 259 no-op; spent 68s analyzing, 5s building, 5s sdk, 4s resolving; lib/features/persons/person_detail_screen.dart.types.temp.dart
-  83s drift_dev on 2244 inputs: 365 skipped, 1104 output, 386 no-op; spent 68s analyzing, 6s building, 5s sdk, 4s resolving; test/budget_rollover_provider_test.dart.types.temp.dart
-  84s drift_dev on 2244 inputs: 473 skipped, 1104 output, 494 no-op; spent 68s analyzing, 6s building, 5s sdk, 4s resolving; test/nested_categories_test.dart.types.temp.dart
-  85s drift_dev on 2244 inputs: 560 skipped, 1104 output, 580 no-op; spent 68s analyzing, 7s building, 5s sdk, 4s resolving
+  107s drift_dev on 2244 inputs: 117 skipped, 1104 output, 136 no-op; spent 92s analyzing, 5s sdk, 5s resolving, 5s building; lib/data/database.dart.types.temp.dart
+  108s drift_dev on 2244 inputs: 198 skipped, 1104 output, 219 no-op; spent 92s analyzing, 5s sdk, 5s building, 5s resolving; lib/features/message_capture/ocr_feedback/ocr_correction_capture_screen.dart.types.temp.dart
+  109s drift_dev on 2244 inputs: 316 skipped, 1104 output, 337 no-op; spent 92s analyzing, 6s building, 5s sdk, 5s resolving; lib/features/transactions/transaction_detail_screen.dart.types.temp.dart
+  110s drift_dev on 2244 inputs: 428 skipped, 1104 output, 449 no-op; spent 92s analyzing, 7s building, 5s sdk, 5s resolving; test/glass_top_bar_test.dart.types.temp.dart
+  111s drift_dev on 2244 inputs: 528 skipped, 1104 output, 549 no-op; spent 92s analyzing, 8s building, 5s sdk, 5s resolving; test/transaction_link_test.dart.types.temp.dart
+  112s drift_dev on 2244 inputs: 560 skipped, 1104 output, 580 no-op; spent 92s analyzing, 8s building, 5s sdk, 5s resolving
   0s source_gen:combining_builder on 1122 inputs; integration_test/ios_screenshots_test.dart
-  0s source_gen:combining_builder on 1122 inputs: 176 skipped, 1 output, 178 no-op; lib/features/dashboard/sparkline.dart.types.temp.dart
-  0s source_gen:combining_builder on 1122 inputs: 560 skipped, 1 output, 561 no-op
-  Built with build_runner/jit in 92s; wrote 1106 outputs.
+  1s source_gen:combining_builder on 1122 inputs: 412 skipped, 1 output, 414 no-op; test/debt_trend_test.dart.types.temp.dart
+  1s source_gen:combining_builder on 1122 inputs: 560 skipped, 1 output, 561 no-op
+  Built with build_runner/jit in 121s; wrote 1106 outputs.
 
 ===== analyze =====
-  error • The name 'watchAllCategories' is already defined • lib/data/database.dart:8927:29 • duplicate_definition
-  error • The name 'allCategoriesProvider' is defined in the libraries 'package:xpenc/data/providers.dart' and 'package:xpenc/features/analysis/analysis_providers.dart' • lib/features/analysis/plan_screen.dart:406:27 • ambiguous_import
-  error • The named parameter 'captureJson' is required, but there's no corresponding argument • test/auto_backup_test.dart:49:11 • missing_required_argument
-  error • The named parameter 'planJson' is required, but there's no corresponding argument • test/auto_backup_test.dart:49:11 • missing_required_argument
-  error • The argument for the named parameter 'claimStatus' was already specified • test/currency_conversion_test.dart:37:3 • duplicate_named_argument
-  error • The argument for the named parameter 'claimStatus' was already specified • test/currency_conversion_test.dart:55:3 • duplicate_named_argument
-6 issues found. (ran in 35.4s)
+
+===== test =====
+211:Backup encryption setting not read: MissingPluginException(No implementation found for method getApplicationSupportDirectory on channel plugins.flutter.io/path_provider)
+713:Expected: false
+714:  Actual: <true>
+732:01:22 +361 -1: /home/runner/work/XPENC/XPENC/test/nct_test.dart: the detail page blocks captures for an NCT transaction and flips it from its switch [E]
+861:Expected: exactly one matching candidate
+862:  Actual: _TextWidgetFinder:<Found 0 widgets with text "Settings": []>
+863:   Which: means none were found but one was expected
+881:01:39 +409 -2: /home/runner/work/XPENC/XPENC/test/modes_screens_test.dart: everyday views while focused, More shows only the picked modules [E]
+1507:02:46 +709 -3: /home/runner/work/XPENC/XPENC/test/fork_analysis_test.dart: with a ledger month analysis: totals, groups, exclusions and outliers [E]
+1508:  Expected: a numeric value within <1e-9> of <17>
+1509:    Actual: <18.0>
+1510:     Which:  differs by <1.0>
+1514:  test/fork_analysis_test.dart 139:7                  main.<fn>.<fn>
+1656:Expected: exactly one matching candidate
+1657:  Actual: _TextWidgetFinder:<Found 0 widgets with text "Custom currency": []>
+1658:   Which: means none were found but one was expected
+1676:02:57 +739 -4: /home/runner/work/XPENC/XPENC/test/custom_currency_test.dart: Settings → Currency → Create a custom currency [E]
+1922:Backup encryption setting not read: UnimplementedError: getApplicationSupportPath() has not been implemented.
+2146:Backup encryption setting not read: MissingPluginException(No implementation found for method getApplicationSupportDirectory on channel plugins.flutter.io/path_provider)
+3931:Backup encryption setting not read: MissingPluginException(No implementation found for method getApplicationSupportDirectory on channel plugins.flutter.io/path_provider)
+4178:07:15 +1967 -4: Some tests failed.
+07:13 +1965 -4: /home/runner/work/XPENC/XPENC/test/person_photo_test.dart: Add photo picks from the gallery and Save keeps it
+07:14 +1966 -4: /home/runner/work/XPENC/XPENC/test/person_photo_test.dart: Add photo picks from the gallery and Save keeps it
+07:15 +1967 -4: Some tests failed.
+
+===== build =====
+  cupertino_icons 1.0.9 (2.0.0 available)
+  dart_style 3.1.7 (3.1.14 available)
+  dbus 0.7.14 (0.8.1 available)
+  drift 2.31.0 (2.36.0 available)
+  drift_dev 2.31.0 (2.36.0 available)
+  drift_flutter 0.2.8 (0.3.1 available)
+  equatable 2.1.0 (3.0.0 available)
+  file_picker 8.3.7 (13.6.3 available)
+  file_selector_macos 0.9.5+1 (0.9.5+2 available)
+  fl_chart 1.2.0 (1.3.2 available)
+  flutter_contacts 2.1.0 (2.6.4 available)
+  flutter_local_notifications 22.0.1 (23.2.0 available)
+  flutter_local_notifications_linux 8.0.1 (9.0.0 available)
+  flutter_local_notifications_platform_interface 12.0.0 (13.0.0 available)
+  flutter_local_notifications_web 1.0.0 (2.1.1 available)
+  flutter_local_notifications_windows 3.1.1 (4.1.0 available)
+  flutter_riverpod 2.6.1 (3.5.0 available)
+  flutter_slidable 4.0.3 (5.2.0 available)
+  glob 2.1.3 (2.2.0 available)
+  go_router 17.3.0 (18.2.1 available)
+  home_widget 0.9.3 (0.11.0 available)
+  hooks 2.0.2 (2.2.0 available)
+  http 1.6.0 (1.7.0 available)
+  http_multi_server 3.2.2 (3.2.3 available)
+  http_parser 4.1.2 (4.1.3 available)
+  image 4.8.0 (4.14.0 available)
+  image_picker 1.2.3 (1.2.4 available)
+! image_picker_android 0.8.13+17 (overridden) (0.8.13+25 available)
+  image_picker_ios 0.8.13+7 (0.8.13+16 available)
+  image_picker_platform_interface 2.11.1 (2.11.2 available)
+  io 1.0.5 (1.1.0 available)
+  jni 1.0.0 (1.3.0 available)
+  jni_flutter 1.0.1 (1.1.1 available)
+  local_auth 3.0.2 (3.0.4 available)
+  local_auth_android 2.0.8 (2.4.0 available)
+  local_auth_darwin 2.0.3 (2.2.0 available)
+  local_auth_windows 2.0.1 (2.0.2 available)
+! matcher 0.12.17 (overridden) (0.12.20 available)
+! material_color_utilities 0.11.1 (overridden) (0.13.1 available)
+! meta 1.17.0 (overridden) (1.19.0 available)
+  mime 2.0.0 (2.1.0 available)
+  objective_c 9.4.1 (9.6.4 available)
+  otp 3.1.3 (3.2.1 available)
+  package_config 2.2.0 (3.0.0 available)
+  path_provider 2.1.6 (2.1.7 available)
+  path_provider_android 2.3.1 (2.3.2 available)
+  path_provider_foundation 2.6.0 (2.6.1 available)
+  path_provider_linux 2.2.2 (2.2.3 available)
+  path_provider_windows 2.3.0 (2.3.1 available)
+  pdf 3.12.0 (3.14.0 available)
+  petitparser 7.0.2 (7.3.0 available)
+  platform 3.1.6 (3.2.0 available)
+  pool 1.5.2 (1.5.3 available)
+  posix 6.5.2 (6.5.4 available)
+  pub_semver 2.2.0 (2.2.1 available)
+  pubspec_parse 1.5.0 (1.7.0 available)
+  qr 3.0.2 (4.0.1 available)
+  receive_sharing_intent 1.8.1 (1.9.0 available)
+  record_use 0.6.0 (1.1.1 available)
+  riverpod 2.6.1 (3.5.0 available)
+  share_plus 12.0.2 (13.3.1 available)
+  share_plus_platform_interface 6.1.0 (7.2.0 available)
+  shelf 1.4.2 (1.4.3 available)
+  source_gen 4.2.3 (4.3.1 available)
+  sqlite3 2.9.4 (3.9.3 available)
+  sqlite3_flutter_libs 0.5.42 (0.6.0+eol available)
+  sqlparser 0.43.1 (0.46.0 available)
+  stack_trace 1.12.1 (1.12.2 available)
+  stream_transform 2.1.1 (2.1.2 available)
+! test_api 0.7.7 (overridden) (0.7.16 available)
+  timezone 0.11.1 (0.11.2 available)
+  url_launcher 6.3.2 (6.3.3 available)
+  url_launcher_android 6.3.30 (6.3.35 available)
+  url_launcher_ios 6.4.1 (6.4.2 available)
+  url_launcher_linux 3.2.2 (3.2.3 available)
+  url_launcher_macos 3.2.5 (3.2.6 available)
+  url_launcher_windows 3.1.5 (3.1.7 available)
+  uuid 4.5.3 (4.7.0 available)
+! vector_math 2.2.0 (overridden) (2.4.4 available)
+  vm_service 15.2.0 (15.4.0 available)
+  web 1.1.1 (1.1.2 available)
+  win32 5.15.0 (6.4.0 available)
+  xml 6.6.1 (7.2.0 available)
+  yaml 3.1.3 (3.1.4 available)
+Got dependencies!
+101 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+Running Gradle task 'assembleRelease'...                        
+Checking the license for package NDK (Side by side) 28.2.13676358 in /usr/local/lib/android/sdk/licenses
+License for package NDK (Side by side) 28.2.13676358 accepted.
+Preparing "Install NDK (Side by side) 28.2.13676358 v.28.2.13676358".
+"Install NDK (Side by side) 28.2.13676358 v.28.2.13676358" ready.
+Installing NDK (Side by side) 28.2.13676358 in /usr/local/lib/android/sdk/ndk/28.2.13676358
+"Install NDK (Side by side) 28.2.13676358 v.28.2.13676358" complete.
+"Install NDK (Side by side) 28.2.13676358 v.28.2.13676358" finished.
+Checking the license for package Android SDK Platform 33 in /usr/local/lib/android/sdk/licenses
+License for package Android SDK Platform 33 accepted.
+Preparing "Install Android SDK Platform 33 (revision 3)".
+"Install Android SDK Platform 33 (revision 3)" ready.
+Installing Android SDK Platform 33 in /usr/local/lib/android/sdk/platforms/android-33
+"Install Android SDK Platform 33 (revision 3)" complete.
+"Install Android SDK Platform 33 (revision 3)" finished.
+[=========                              ] 25%                                   
+[=========                              ] 25% Fetch remote repository...        
+[=======================================] 100% Fetch remote repository...       
+Font asset "CupertinoIcons.ttf" was tree-shaken, reducing it from 257628 to 36496 bytes (85.8% reduction). Tree-shaking can be disabled by providing the --no-tree-shake-icons flag when building your app.
+Font asset "MaterialIcons-Regular.otf" was tree-shaken, reducing it from 1645184 to 107360 bytes (93.5% reduction). Tree-shaking can be disabled by providing the --no-tree-shake-icons flag when building your app.
+Font asset "Font-Awesome-7-Brands-Regular-400.otf" was tree-shaken, reducing it from 215132 to 23028 bytes (89.3% reduction). Tree-shaking can be disabled by providing the --no-tree-shake-icons flag when building your app.
+Checking the license for package CMake 3.22.1 in /usr/local/lib/android/sdk/licenses
+License for package CMake 3.22.1 accepted.
+Preparing "Install CMake 3.22.1 v.3.22.1".
+"Install CMake 3.22.1 v.3.22.1" ready.
+Installing CMake 3.22.1 in /usr/local/lib/android/sdk/cmake/3.22.1
+"Install CMake 3.22.1 v.3.22.1" complete.
+"Install CMake 3.22.1 v.3.22.1" finished.
+Note: /home/runner/work/XPENC/XPENC/packages/flutter_tesseract_ocr_floss/android/src/main/java/io/paratoner/flutter_tesseract_ocr/FlutterTesseractOcrPlugin.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Caught exception: Already watching path: /home/runner/work/XPENC/XPENC/android
+Running Gradle task 'assembleRelease'...                          479.6s
+✓ Built build/app/outputs/flutter-apk/app-arm64-v8a-release.apk (43.3MB)
