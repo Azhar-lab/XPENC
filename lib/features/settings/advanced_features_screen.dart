@@ -67,6 +67,28 @@ class AdvancedFeaturesScreen extends ConsumerWidget {
                     ),
                     onTap: () => context.push('/more/settings/advanced/sms'),
                   ),
+                // Fork: notifications from picked apps.
+                AppListTile(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 4,
+                  ),
+                  leading: const AppIcon(Icons.notifications_active_outlined),
+                  title: Text(
+                    tr('Notification capture'),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(
+                    tr('Read payment notifications from apps you pick'),
+                    style: muted,
+                  ),
+                  trailing: AppIcon(
+                    Icons.chevron_right_rounded,
+                    color: cs.onSurfaceVariant,
+                  ),
+                  onTap: () =>
+                      context.push('/more/settings/advanced/notifications'),
+                ),
               ],
             ),
           ),

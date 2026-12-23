@@ -2,6 +2,7 @@ import '../../data/database.dart';
 import '../../data/modes_db.dart';
 import '../../data/tables.dart';
 import 'message_source.dart';
+import 'notification_source.dart';
 import 'parser/bank_message.dart';
 import 'parser/bank_templates.dart';
 import 'parser/message_parser.dart';
@@ -39,16 +40,94 @@ class CaptureService {
     required this.db,
     required this.source,
     this.parser = const MessageParser(),
+    this.notifications,
   });
 
   final AppDatabase db;
   final MessageSource source;
   final MessageParser parser;
 
+  /// Fork: notifications from the apps the user picked. Null = none.
+  final NotificationCapture? notifications;
+
   /// How far back the very first scan looks.
   static const firstScanWindow = Duration(days: 30);
 
+  /// Fork: SMS and notifications, one after the other. The SMS result's
+  /// reason (off, no permission, no senders) only stands when notifications
+  /// did not run either.
   Future<CaptureResult> scan() async {
+    final sms = await _scanSms();
+    final notif = await _scanNotifications();
+    if (notif == null) return sms;
+    await db.pairLikelyTransfers();
+    if (!sms.didRun) return notif;
+    return CaptureResult(
+      scanned: sms.scanned + notif.scanned,
+      ingested: sms.ingested + notif.ingested,
+      autoFilled: sms.autoFilled + notif.autoFilled,
+      skippedSender: sms.skippedSender + notif.skippedSender,
+      rejected: sms.rejected + notif.rejected,
+    );
+  }
+
+  /// Fork: drains the notification queue. Messages the parser reads become
+  /// cards as SMS do; ones it can't read become cards to fill in by hand,
+  /// since they came from an app the user picked. Null when notification
+  /// capture is not set up.
+  Future<CaptureResult?> _scanNotifications() async {
+    final capture = notifications;
+    if (capture == null || !capture.supported) return null;
+    final settings = await db.getSettings();
+    if (!settings.messageCaptureEnabled) return null;
+    final config = CaptureSettings.parse(settings.captureJson);
+    if (config.apps.isEmpty) return null;
+    // Keep the listener's own copy of the picked apps in step.
+    await capture.setPackages([for (final a in config.apps) a.package]);
+    if (!await capture.accessGranted()) return null;
+
+    final messages = await capture.readQueue();
+    final parser = MessageParser(homeCurrency: settings.currencyCode);
+    var ingested = 0;
+    var autoFilled = 0;
+    var rejected = 0;
+    for (final msg in messages) {
+      final result = parser.parse(msg);
+      if (result is! ParsedMessage) {
+        // An OTP or a declined payment is never money; anything else from a
+        // picked app waits to be filled in.
+        if (result is Rejected &&
+            (result.reason == RejectReason.otp ||
+                result.reason == RejectReason.declined ||
+                result.reason == RejectReason.promotional)) {
+          rejected++;
+          continue;
+        }
+        if (await db.ingestUnrecognised(msg) != null) ingested++;
+        continue;
+      }
+      final id = await db.ingestMessage(msg, result);
+      if (id == null) continue;
+      ingested++;
+      final card = await db.pendingById(id);
+      if (card != null && card.matchedAccountId == null) {
+        final account = config.accountFor(msg.body);
+        if (account != null) await db.setPendingMatchedAccount(id, account);
+      }
+      if (settings.autoApprove && await _tryAutoApprove(id, result)) {
+        autoFilled++;
+      }
+    }
+    if (messages.isNotEmpty) await capture.clearQueue(messages.last.receivedAt);
+    return CaptureResult(
+      scanned: messages.length,
+      ingested: ingested,
+      autoFilled: autoFilled,
+      rejected: rejected,
+    );
+  }
+
+  Future<CaptureResult> _scanSms() async {
     final settings = await db.getSettings();
     if (!settings.messageCaptureEnabled) {
       return const CaptureResult(reason: 'Message capture is off');
@@ -73,6 +152,11 @@ class CaptureService {
         DateTime.now().subtract(firstScanWindow);
 
     final messages = await source.messagesSince(since, senders: senders);
+    // Fork: with AED and other currencies about, read the amount in the
+    // parent currency first.
+    final parser = this.parser.homeCurrency == null
+        ? MessageParser(homeCurrency: settings.currencyCode)
+        : this.parser;
 
     var ingested = 0;
     var autoFilled = 0;

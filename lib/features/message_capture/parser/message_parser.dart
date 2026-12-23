@@ -8,7 +8,12 @@ import 'bank_message.dart';
 /// card waits in the inbox) or rejects outright. A false *reject* costs one
 /// manual entry. A false *accept* silently corrupts the ledger.
 class MessageParser {
-  const MessageParser();
+  const MessageParser({this.homeCurrency});
+
+  /// Fork: the parent currency (AED). When a message quotes more than one
+  /// currency, the amount in this one is taken; a message only in another
+  /// currency is kept but scored lower, so it always waits for review.
+  final String? homeCurrency;
 
   // ── Noise ────────────────────────────────────────────────────────────────
 
@@ -35,7 +40,36 @@ class MessageParser {
   /// debit (GitHub #165), so a bare "sent" counts.
   static final _debit = RegExp(
     r'\b(debited|debit|spent|withdrawn|withdrawal|paid|purchase|'
-    r'deducted|transferred to|sent\b|dr\b)',
+    r'deducted|transferred to|sent\b|dr\b|'
+    // Fork: UAE wording — "Your Cr.Card XXX1234 was used for AED 45.50".
+    r'used for|used at|was used|charged|payment of)',
+    caseSensitive: false,
+  );
+
+  /// Fork: a card's *name* is not a direction. "Cr.Card", "Credit Card" and
+  /// "Debit Card" are blanked before the direction is read, or a credit-card
+  /// purchase would read as money in.
+  static final _cardName = RegExp(
+    r'\b(?:cr\.?|credit|dr\.?|debit)\s*card\b',
+    caseSensitive: false,
+  );
+
+  /// Fork: currency marks the parser knows, mapped to ISO codes.
+  static const _currencyMarks = <String, String>{
+    'rs': 'INR', 'rs.': 'INR', 'inr': 'INR', '₹': 'INR',
+    'aed': 'AED', 'dhs': 'AED', 'dhs.': 'AED', 'dh': 'AED', 'dh.': 'AED',
+    'usd': 'USD', r'$': 'USD', 'eur': 'EUR', '€': 'EUR', 'gbp': 'GBP',
+    '£': 'GBP', 'sar': 'SAR', 'qar': 'QAR', 'omr': 'OMR', 'kwd': 'KWD',
+    'bhd': 'BHD',
+  };
+
+  static const _currencyToken =
+      r'(rs\.?|inr|₹|aed|dhs?\.?|usd|\$|eur|€|gbp|£|sar|qar|omr|kwd|bhd)';
+  static const _number = r'([0-9][0-9,]*(?:\.[0-9]{1,2})?)';
+
+  /// Fork: `120.00 AED` — the amount before its currency.
+  static final _amountAfter = RegExp(
+    '$_number\\s*$_currencyToken(?![a-z])',
     caseSensitive: false,
   );
 
@@ -48,9 +82,10 @@ class MessageParser {
 
   // ── Fields ───────────────────────────────────────────────────────────────
 
-  /// `Rs.500`, `Rs 1,234.56`, `INR 1234.00`, `₹1,000`.
+  /// `Rs.500`, `Rs 1,234.56`, `INR 1234.00`, `₹1,000`; fork: `AED 45.50`,
+  /// `Dhs 75`, `USD 20.00`. Group 1 is the currency, group 2 the amount.
   static final _amount = RegExp(
-    r'(?:rs\.?|inr|₹)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)',
+    '(?<![a-z])$_currencyToken\\s*$_number',
     caseSensitive: false,
   );
 
@@ -64,8 +99,10 @@ class MessageParser {
   /// `Avl Bal Rs.5000`, `Available Balance: INR 5,000.00`,
   /// `BAL-Rs.1050.95` (Federal Bank, GitHub #211).
   static final _availableBalance = RegExp(
-    r'(?:avl\.?\s*bal|available\s*balance|a/?c\s*bal|bal(?:ance)?)'
-    r'[\s:.\-a-z]*?(?:rs\.?|inr|₹)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)',
+    r'(?:avl\.?\s*bal|available\s*balance|a/?c\s*bal|bal(?:ance)?|'
+    // Fork: "Avl Cr.Limit is AED 12,345.67", "Available limit AED …".
+    r'avl\.?\s*cr\.?\s*limit|available\s*(?:credit\s*)?limit)'
+    r'[\s:.\-a-z]*?(?:rs\.?|inr|₹|aed|dhs?\.?)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)',
     caseSensitive: false,
   );
 
@@ -99,7 +136,8 @@ class MessageParser {
     if (_otp.hasMatch(body)) return const Rejected(RejectReason.otp);
     if (_declined.hasMatch(body)) return const Rejected(RejectReason.declined);
 
-    final amount = _extractAmount(body);
+    final found = _extractAmount(body);
+    final amount = found?.$1;
     if (amount == null) {
       // The only figure present was a balance ("Your A/c bal is Rs.5,000") —
       // `_extractAmount` deliberately skips it, so say so precisely.
@@ -112,7 +150,7 @@ class MessageParser {
           : const Rejected(RejectReason.noAmount);
     }
 
-    final direction = _extractDirection(body);
+    final direction = _extractDirection(body.replaceAll(_cardName, 'card'));
     if (direction == null) {
       // Has an amount but no debit/credit verb: almost always a balance
       // enquiry ("Your A/c bal is Rs.500") or an advert.
@@ -135,6 +173,20 @@ class MessageParser {
     final reference = _match(_reference, body);
     final balance = _extractBalance(body);
 
+    final currency = found?.$2;
+    // Fork: an amount only in a foreign currency can't be booked as is.
+    final foreign = homeCurrency != null &&
+        currency != null &&
+        currency != homeCurrency;
+    final score = _score(
+      hasHint: hint != null,
+      hasMerchant: merchant != null,
+      hasRef: reference != null,
+      hasBalance: balance != null,
+      // Fork: a notification only arrives from an app the user picked.
+      senderLooksLikeBank: msg.source == MessageSourceKind.notification ||
+          looksLikeBankSender(msg.sender),
+    );
     return ParsedMessage(
       amount: amount,
       direction: direction,
@@ -142,13 +194,8 @@ class MessageParser {
       merchant: merchant,
       reference: reference,
       availableBalance: balance,
-      confidence: _score(
-        hasHint: hint != null,
-        hasMerchant: merchant != null,
-        hasRef: reference != null,
-        hasBalance: balance != null,
-        senderLooksLikeBank: looksLikeBankSender(msg.sender),
-      ),
+      currencyCode: currency,
+      confidence: foreign ? (score - 30).clamp(0, 100) : score,
     );
   }
 
@@ -164,19 +211,38 @@ class MessageParser {
         RegExp(r'^[A-Z]{4,12}$').hasMatch(s);
   }
 
-  Money? _extractAmount(String body) {
-    // Prefer the amount *not* attached to a balance phrase.
-    final balanceMatch = _availableBalance.firstMatch(body);
+  /// The transaction amount and its currency code. Prefers the amount *not*
+  /// attached to a balance phrase; fork: then one in [homeCurrency] when the
+  /// message quotes several, and an amount written before its currency
+  /// (`120.00 AED`) when none comes after one.
+  (Money, String?)? _extractAmount(String body) {
+    final balanceMatches = _availableBalance.allMatches(body).toList();
+    bool inBalance(Match m) => balanceMatches.any(
+      (b) => m.start >= b.start && m.end <= b.end,
+    );
+    final found = <(int, Money, String?)>[];
     for (final m in _amount.allMatches(body)) {
-      if (balanceMatch != null &&
-          m.start >= balanceMatch.start &&
-          m.end <= balanceMatch.end) {
-        continue; // that's the balance, not the txn amount
-      }
-      final parsed = Money.tryParse(m.group(1)!);
-      if (parsed != null && parsed.isPositive) return parsed;
+      if (inBalance(m)) continue; // that's the balance, not the txn amount
+      final parsed = Money.tryParse(m.group(2)!.replaceAll(',', ''));
+      if (parsed == null || !parsed.isPositive) continue;
+      found.add((m.start, parsed, _currencyMarks[m.group(1)!.toLowerCase()]));
     }
-    return null;
+    if (found.isEmpty) {
+      for (final m in _amountAfter.allMatches(body)) {
+        if (inBalance(m)) continue;
+        final parsed = Money.tryParse(m.group(1)!.replaceAll(',', ''));
+        if (parsed == null || !parsed.isPositive) continue;
+        found.add((m.start, parsed, _currencyMarks[m.group(2)!.toLowerCase()]));
+      }
+    }
+    if (found.isEmpty) return null;
+    final home = homeCurrency;
+    if (home != null) {
+      for (final f in found) {
+        if (f.$3 == home) return (f.$2, f.$3);
+      }
+    }
+    return (found.first.$2, found.first.$3);
   }
 
   Money? _extractBalance(String body) {
@@ -209,6 +275,10 @@ class MessageParser {
       if (RegExp(r'^\d+$').hasMatch(cleaned)) continue;
       if (RegExp(r'^(your|the|a/?c|account)$', caseSensitive: false)
           .hasMatch(cleaned)) {
+        continue;
+      }
+      // Fork: "credited to your card ending 4321" names no merchant.
+      if (RegExp(r'^(your|the)\b', caseSensitive: false).hasMatch(cleaned)) {
         continue;
       }
       return cleaned;

@@ -88,6 +88,7 @@ import '../../features/settings/widgets_screen.dart';
 import '../../features/analysis/analysis_screen.dart';
 import '../../features/analysis/plan_screen.dart';
 import '../../features/claims/claim_places_screen.dart';
+import '../../features/message_capture/notification_capture_screen.dart';
 import '../../features/claims/claims_screen.dart';
 import '../../features/shopping/shopping_list_screen.dart';
 import '../../features/shopping/shopping_lists_screen.dart';
@@ -341,6 +342,11 @@ final appRouter = GoRouter(
                           path: 'sms',
                           parentNavigatorKey: _rootKey,
                           builder: (_, _) => const SmsTrackingScreen(),
+                        ),
+                        GoRoute(
+                          path: 'notifications',
+                          parentNavigatorKey: _rootKey,
+                          builder: (_, _) => const NotificationCaptureScreen(),
                         ),
                       ],
                     ),

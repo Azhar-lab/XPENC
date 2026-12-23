@@ -1660,6 +1660,11 @@ class Settings extends Table {
   /// see lib/features/analysis/plan_settings.dart. Empty = the defaults.
   TextColumn get planJson => text().withDefault(const Constant(''))();
 
+  /// Fork: notification capture — the apps picked and the card-name rules
+  /// that map a wallet's card names to accounts, as JSON. See
+  /// lib/features/message_capture/notification_source.dart.
+  TextColumn get captureJson => text().withDefault(const Constant(''))();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -1710,6 +1715,11 @@ class PendingTxns extends Table {
   /// attached receipt lives in, so an approved card needs no second copy:
   /// this path is used directly as the new transaction's `imagePath`.
   TextColumn get sourceImagePath => text().nullable()();
+
+  /// Fork: the other half of a likely transfer between two of the user's
+  /// accounts (money out of one, the same amount into another, minutes
+  /// apart). Set on both cards.
+  IntColumn get pairedPendingId => integer().nullable()();
 
   @override
   List<Set<Column>> get uniqueKeys => [

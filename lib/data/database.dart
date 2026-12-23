@@ -311,7 +311,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 108;
+  int get schemaVersion => 109;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -1039,6 +1039,11 @@ class AppDatabase extends _$AppDatabase {
         await _addColumnIfMissing(m, categories, categories.nature);
         await _addColumnIfMissing(m, settings, settings.planJson);
         await seedCategoryNatures();
+      }
+      if (from < 109) {
+        // Fork, Phase 1: notification capture.
+        await _addColumnIfMissing(m, settings, settings.captureJson);
+        await _addColumnIfMissing(m, pendingTxns, pendingTxns.pairedPendingId);
       }
     },
     beforeOpen: (details) async {
@@ -4132,6 +4137,136 @@ class AppDatabase extends _$AppDatabase {
     });
   }
 
+
+  // ── Fork: notification capture ────────────────────────────────────────────
+
+  Future<void> setCaptureJson(String json) =>
+      update(settings).write(SettingsCompanion(captureJson: Value(json)));
+
+  /// A message from a picked app that the parser could not read. It still
+  /// becomes a review card — with no amount or direction yet, filled in by
+  /// hand ([fillPending]) — so nothing a bank sends is silently dropped.
+  /// Returns null when the same message was already taken in.
+  Future<int?> ingestUnrecognised(RawMessage msg) => transaction(() async {
+    final key = dedupeKeyFor(msg);
+    final seen = await (select(
+      pendingTxns,
+    )..where((t) => t.dedupeKey.equals(key))).getSingleOrNull();
+    if (seen != null) return null;
+    return into(pendingTxns).insert(
+      PendingTxnsCompanion.insert(
+        source: msg.source,
+        rawBody: msg.body,
+        sender: msg.sender,
+        receivedAt: msg.receivedAt,
+        dedupeKey: key,
+      ),
+    );
+  });
+
+  /// Gives an unread card its amount and direction, so it can be
+  /// categorised like any other.
+  Future<void> fillPending(int id, Money amount, TxDirection direction) {
+    if (!amount.isPositive) throw ArgumentError(tr('Enter an amount.'));
+    return (update(pendingTxns)..where((t) => t.id.equals(id))).write(
+      PendingTxnsCompanion(
+        parsedAmount: Value(amount),
+        parsedDirection: Value(direction),
+        status: const Value(PendingStatus.pending),
+      ),
+    );
+  }
+
+  /// Points a card at an account (a wallet's card name matched a rule).
+  Future<void> setPendingMatchedAccount(int id, int accountId) =>
+      (update(pendingTxns)..where((t) => t.id.equals(id))).write(
+        PendingTxnsCompanion(matchedAccountId: Value(accountId)),
+      );
+
+  /// Pairs cards that look like one transfer between two of the user's
+  /// accounts: money out of one and the same amount into another, within
+  /// [window], both still waiting. Returns how many pairs were made.
+  Future<int> pairLikelyTransfers({
+    Duration window = const Duration(minutes: 30),
+  }) => transaction(() async {
+    final open = await (select(pendingTxns)..where(
+          (t) =>
+              t.status.equalsValue(PendingStatus.pending) &
+              t.pairedPendingId.isNull() &
+              t.parsedAmount.isNotNull() &
+              t.matchedAccountId.isNotNull(),
+        ))
+        .get();
+    final outs = open.where((p) => p.parsedDirection == TxDirection.debit);
+    final ins = open.where((p) => p.parsedDirection == TxDirection.credit).toList();
+    final used = <int>{};
+    var pairs = 0;
+    for (final o in outs) {
+      for (final i in ins) {
+        if (used.contains(i.id)) continue;
+        if (i.parsedAmount != o.parsedAmount) continue;
+        if (i.matchedAccountId == o.matchedAccountId) continue;
+        if (i.receivedAt.difference(o.receivedAt).abs() > window) continue;
+        await (update(pendingTxns)..where((t) => t.id.equals(o.id))).write(
+          PendingTxnsCompanion(pairedPendingId: Value(i.id)),
+        );
+        await (update(pendingTxns)..where((t) => t.id.equals(i.id))).write(
+          PendingTxnsCompanion(pairedPendingId: Value(o.id)),
+        );
+        used.add(i.id);
+        pairs++;
+        break;
+      }
+    }
+    return pairs;
+  });
+
+  /// Posts a paired card (either half) as one transfer from the money-out
+  /// account to the money-in account, and closes both cards.
+  Future<int> approvePendingAsTransfer(int pendingId) => transaction(() async {
+    final a = await (select(
+      pendingTxns,
+    )..where((t) => t.id.equals(pendingId))).getSingle();
+    final b = a.pairedPendingId == null
+        ? null
+        : await (select(
+            pendingTxns,
+          )..where((t) => t.id.equals(a.pairedPendingId!))).getSingleOrNull();
+    if (b == null) throw ArgumentError(tr('This card has no other half.'));
+    final out = a.parsedDirection == TxDirection.debit ? a : b;
+    final into_ = out.id == a.id ? b : a;
+    if (out.matchedAccountId == null || into_.matchedAccountId == null) {
+      throw ArgumentError(tr('Both accounts must be known.'));
+    }
+    final txId = await addTransaction(
+      type: TxType.transfer,
+      amount: out.parsedAmount!,
+      accountId: out.matchedAccountId!,
+      toAccountId: into_.matchedAccountId!,
+      date: out.receivedAt,
+      note: out.parsedMerchant,
+    );
+    for (final p in [out, into_]) {
+      await (update(pendingTxns)..where((t) => t.id.equals(p.id))).write(
+        PendingTxnsCompanion(
+          status: const Value(PendingStatus.approved),
+          createdTransactionId: Value(txId),
+        ),
+      );
+    }
+    return txId;
+  });
+
+  /// Separates a wrongly paired card from its other half.
+  Future<void> unpairPending(int pendingId) => transaction(() async {
+    final a = await (select(
+      pendingTxns,
+    )..where((t) => t.id.equals(pendingId))).getSingle();
+    final ids = [a.id, ?a.pairedPendingId];
+    await (update(pendingTxns)..where((t) => t.id.isIn(ids))).write(
+      const PendingTxnsCompanion(pairedPendingId: Value(null)),
+    );
+  });
 
   // ── Fork: Analysis and Plan ───────────────────────────────────────────────
 

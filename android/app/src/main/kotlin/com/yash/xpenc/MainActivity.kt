@@ -110,6 +110,8 @@ class MainActivity : FlutterFragmentActivity() {
             .attach(flutterEngine.dartExecutor.binaryMessenger)
         SmsChannel(applicationContext)
             .attach(flutterEngine.dartExecutor.binaryMessenger)
+        NotificationCaptureChannel(applicationContext)
+            .attach(flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             SCREEN_SECURITY_CHANNEL,

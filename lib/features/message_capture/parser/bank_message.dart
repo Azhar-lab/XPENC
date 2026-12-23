@@ -48,7 +48,12 @@ class ParsedMessage extends ParseResult {
     this.merchant,
     this.reference,
     this.availableBalance,
+    this.currencyCode,
   });
+
+  /// Fork: the ISO code of the currency the amount was written in, when the
+  /// message named one (`AED`, `INR`, `USD`).
+  final String? currencyCode;
 
   final Money amount;
   final TxDirection direction;

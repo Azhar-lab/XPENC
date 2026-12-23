@@ -203,6 +203,79 @@ class PendingCard extends ConsumerWidget {
     ref.read(dbProvider).setPendingStatus(pending.id, PendingStatus.pending);
   }
 
+  /// Fork: posts both halves of a paired card as one transfer.
+  Future<void> _recordTransfer(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref.read(dbProvider).approvePendingAsTransfer(pending.id);
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Recorded as a transfer')),
+      );
+    } on ArgumentError catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('${e.message}')));
+    }
+  }
+
+  /// Fork: amount and direction for a card the parser couldn't read; it
+  /// then goes through Categorise like any other.
+  Future<void> _fillIn(BuildContext context, WidgetRef ref) async {
+    final controller = TextEditingController();
+    var out = true;
+    final ok = await showAppDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          title: const Text('Fill in'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(pending.rawBody, style: Theme.of(context).textTheme.bodySmall),
+              const SizedBox(height: 12),
+              TextField(
+                controller: controller,
+                autofocus: true,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: const InputDecoration(labelText: 'Amount'),
+              ),
+              const SizedBox(height: 12),
+              SegmentedButton<bool>(
+                segments: const [
+                  ButtonSegment(value: true, label: Text('Money out')),
+                  ButtonSegment(value: false, label: Text('Money in')),
+                ],
+                selected: {out},
+                onSelectionChanged: (v) => setState(() => out = v.first),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok != true) return;
+    final amount = Money.tryParse(controller.text.trim().replaceAll(',', ''));
+    if (amount == null || !amount.isPositive) return;
+    await ref
+        .read(dbProvider)
+        .fillPending(
+          pending.id,
+          amount,
+          out ? TxDirection.debit : TxDirection.credit,
+        );
+  }
+
   void _openApproveSheet(BuildContext context) {
     showAppSheet<void>(
       context: context,
@@ -353,6 +426,47 @@ class PendingCard extends ConsumerWidget {
           action: TextButton(
             onPressed: () => _notDuplicate(ref),
             child: const Text('Not a duplicate'),
+          ),
+        );
+      case PendingStatus.pending when pending.parsedAmount == null:
+        // Fork: a notification from a picked app the parser couldn't read.
+        return _Banner(
+          color: _amber,
+          icon: Icons.edit_note_rounded,
+          text: 'Not read automatically — fill in the amount',
+          action: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextButton(
+                onPressed: () => _fillIn(context, ref),
+                child: const Text('Fill in'),
+              ),
+              TextButton(
+                onPressed: () => _dismiss(context, ref),
+                child: const Text('Dismiss'),
+              ),
+            ],
+          ),
+        );
+      case PendingStatus.pending when pending.pairedPendingId != null:
+        // Fork: money out of one account and into another, minutes apart.
+        return _Banner(
+          color: AppColors.income,
+          icon: Icons.swap_horiz_rounded,
+          text: 'Looks like a transfer between your accounts',
+          action: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextButton(
+                onPressed: () => _recordTransfer(context, ref),
+                child: const Text('Transfer'),
+              ),
+              TextButton(
+                onPressed: () =>
+                    ref.read(dbProvider).unpairPending(pending.id),
+                child: const Text('No'),
+              ),
+            ],
           ),
         );
       case PendingStatus.pending:

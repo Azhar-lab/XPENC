@@ -19,6 +19,7 @@ import '../features/data_export/backup_password.dart';
 import '../features/data_export/backup_service.dart';
 import '../features/message_capture/capture_service.dart';
 import '../features/message_capture/message_source.dart';
+import '../features/message_capture/notification_source.dart';
 import '../features/message_capture/share_intake.dart';
 import '../features/message_capture/sms_inbox.dart';
 import '../features/transactions/transaction_filters.dart';
@@ -1646,6 +1647,8 @@ final captureServiceProvider = Provider<CaptureService>(
   (ref) => CaptureService(
     db: ref.watch(dbProvider),
     source: ref.watch(messageSourceProvider),
+    // Fork: notifications from the apps picked in Notification capture.
+    notifications: const NotificationCapture(),
   ),
 );
 
