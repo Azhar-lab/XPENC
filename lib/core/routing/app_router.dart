@@ -85,6 +85,8 @@ import '../../features/settings/quick_actions_settings_screen.dart';
 import '../../features/settings/security_privacy_settings_screen.dart';
 import '../../features/settings/settings_screen.dart';
 import '../../features/settings/widgets_screen.dart';
+import '../../features/analysis/analysis_screen.dart';
+import '../../features/analysis/plan_screen.dart';
 import '../../features/claims/claim_places_screen.dart';
 import '../../features/claims/claims_screen.dart';
 import '../../features/shopping/shopping_list_screen.dart';
@@ -540,6 +542,19 @@ final appRouter = GoRouter(
                       builder: (_, state) => AutoRuleDetailScreen(
                         ruleId: int.parse(state.pathParameters['id']!),
                       ),
+                    ),
+                  ],
+                ),
+                // Fork: Tracker v2's Analysis and Plan.
+                GoRoute(
+                  path: 'analysis',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, _) => const AnalysisScreen(),
+                  routes: [
+                    GoRoute(
+                      path: 'plan',
+                      parentNavigatorKey: _rootKey,
+                      builder: (_, _) => const PlanScreen(),
                     ),
                   ],
                 ),

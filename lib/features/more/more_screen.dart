@@ -156,6 +156,12 @@ class MoreScreen extends ConsumerWidget {
       ]),
       _Group(tr('Insights'), [
         _Item(
+          Icons.analytics_outlined,
+          tr('Analysis'),
+          route: '/more/analysis',
+          subtitle: tr('Month analysis and Plan, as in Tracker v2'),
+        ),
+        _Item(
           Icons.calendar_month_outlined,
           tr('Calendar & Reminders'),
           route: '/more/calendar',

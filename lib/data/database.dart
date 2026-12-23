@@ -311,7 +311,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 107;
+  int get schemaVersion => 108;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -322,6 +322,7 @@ class AppDatabase extends _$AppDatabase {
       await _seed();
       await _seedSenderRules();
       await seedClaimDefaults();
+      await seedCategoryNatures();
     },
     onUpgrade: (m, from, to) async {
       if (from < 2) {
@@ -1032,6 +1033,12 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(nolRates);
         await m.createTable(claimBatches);
         await seedClaimDefaults();
+      }
+      if (from < 108) {
+        // Fork, Phase 1: Analysis and Plan.
+        await _addColumnIfMissing(m, categories, categories.nature);
+        await _addColumnIfMissing(m, settings, settings.planJson);
+        await seedCategoryNatures();
       }
     },
     beforeOpen: (details) async {
@@ -4125,6 +4132,65 @@ class AppDatabase extends _$AppDatabase {
     });
   }
 
+
+  // ── Fork: Analysis and Plan ───────────────────────────────────────────────
+
+  /// Tracker v2's Nature column, by category name. Applied only while no
+  /// category has a nature yet, so it never overrides a choice made here.
+  static const trackerNatures = <String, CategoryNature>{
+    'AI Subscription': CategoryNature.committed,
+    'Apparels': CategoryNature.discretionary,
+    'Bank Charges': CategoryNature.committed,
+    'Bills': CategoryNature.committed,
+    'Binding, Stationary etc.': CategoryNature.everyday,
+    'Books': CategoryNature.discretionary,
+    'Courses': CategoryNature.discretionary,
+    'Education': CategoryNature.discretionary,
+    'Electronics & Accessories': CategoryNature.discretionary,
+    'EMI': CategoryNature.committed,
+    'Entertainment': CategoryNature.discretionary,
+    'Etisalat': CategoryNature.committed,
+    'Food': CategoryNature.everyday,
+    'Food - Claimable': CategoryNature.reimbursed,
+    'Groceries': CategoryNature.everyday,
+    'Grooming & Personal Care': CategoryNature.everyday,
+    'Health': CategoryNature.everyday,
+    'Home Appliances': CategoryNature.discretionary,
+    'Household Items': CategoryNature.everyday,
+    'Laundry': CategoryNature.everyday,
+    'Nol Topup': CategoryNature.everyday,
+    'Other': CategoryNature.committed,
+    'Perfumes': CategoryNature.discretionary,
+    'Phone': CategoryNature.committed,
+    'Refreshments & Snacks': CategoryNature.everyday,
+    'Rent': CategoryNature.committed,
+    'Shopping': CategoryNature.discretionary,
+    'Taxi': CategoryNature.everyday,
+    'Taxi - Claimable': CategoryNature.reimbursed,
+    'Transport': CategoryNature.everyday,
+    'Water And Cleaning': CategoryNature.committed,
+    'Zakat & Sadaqah': CategoryNature.committed,
+  };
+
+  Future<void> seedCategoryNatures() async {
+    final cats = await select(categories).get();
+    if (cats.any((c) => c.nature != null)) return;
+    for (final c in cats) {
+      final n = trackerNatures[c.name];
+      if (n == null || c.kind != CategoryKind.expense) continue;
+      await (update(categories)..where((r) => r.id.equals(c.id))).write(
+        CategoriesCompanion(nature: Value(n)),
+      );
+    }
+  }
+
+  Future<void> setCategoryNature(int categoryId, CategoryNature? nature) =>
+      (update(categories)..where((c) => c.id.equals(categoryId))).write(
+        CategoriesCompanion(nature: Value(nature)),
+      );
+
+  Future<void> setPlanJson(String json) =>
+      update(settings).write(SettingsCompanion(planJson: Value(json)));
 
   // ── Fork: claim tracker ───────────────────────────────────────────────────
 
@@ -10040,6 +10106,7 @@ class AppDatabase extends _$AppDatabase {
     await repairLoansWithoutDetails();
     // Fork: an upstream XPENC backup has no claim tables.
     if (data['claimLocations'] == null) await seedClaimDefaults();
+    await seedCategoryNatures();
 
     if ((await select(settings).get()).isEmpty) {
       await into(settings).insert(const SettingsCompanion());

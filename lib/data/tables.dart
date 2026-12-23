@@ -188,6 +188,11 @@ enum ShareFormat { image, pdf }
 /// (it is "To submit" whenever the transaction is claimable).
 enum ClaimStatus { none, submitted, received }
 
+/// Fork: how a category's spending behaves in the Plan (Tracker v2's
+/// Nature column). Unset counts as everyday; reimbursed (work claims) is
+/// left out of the Plan.
+enum CategoryNature { committed, everyday, discretionary, reimbursed }
+
 /// Where a [Modes] row is in its life: set up but not started, ON (exactly
 /// one at a time — see [Settings.activeModeId]), or over. An ended mode can
 /// be started again.
@@ -380,6 +385,9 @@ class Categories extends Table {
   /// Fork: a claim in this category also claims a Metro Nol fare for the
   /// trip, at the rate of its location (taxis).
   BoolColumn get nolApplies => boolean().withDefault(const Constant(false))();
+
+  /// Fork: see [CategoryNature]. Null = everyday.
+  TextColumn get nature => textEnum<CategoryNature>().nullable()();
 }
 
 /// A currency the person made themselves, for one the app doesn't list.
@@ -1646,6 +1654,11 @@ class Settings extends Table {
 
   /// Fork: when rates were last fetched.
   DateTimeColumn get lastRateFetchAt => dateTime().nullable()();
+
+  /// Fork: Analysis and Plan inputs as JSON (normal income, averaging
+  /// window, buffer, goals, commitments, excluded names, outlier rule) —
+  /// see lib/features/analysis/plan_settings.dart. Empty = the defaults.
+  TextColumn get planJson => text().withDefault(const Constant(''))();
 
   @override
   Set<Column> get primaryKey => {id};
