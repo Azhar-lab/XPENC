@@ -62,7 +62,7 @@ void main() {
       bank = (await db.watchAccounts().first).first.id;
       // A fresh database already has Rent, Food, Groceries, Transport and
       // Shopping (with their Tracker v2 natures); add two children.
-      for (final c in await db.watchAllCategories().first) {
+      for (final c in await db.watchEveryCategory().first) {
         if (c.kind == CategoryKind.expense) ids[c.name] = c.id;
       }
       Future<void> child(String name, String parent) async => ids[name] =
@@ -88,7 +88,7 @@ void main() {
 
     Future<(List<ExpenseLine>, List<TransactionRow>, CategoryInfo)> load() async {
       final txs = await db.watchTransactions().first;
-      final cats = await db.watchAllCategories().first;
+      final cats = await db.watchEveryCategory().first;
       return (
         expenseLines(txs, const {}),
         txs,
@@ -187,7 +187,7 @@ void main() {
 
     test('natures from Tracker v2 are applied once, by name', () async {
       Future<CategoryRow> cat(String name) async =>
-          (await db.watchAllCategories().first).firstWhere(
+          (await db.watchEveryCategory().first).firstWhere(
             (c) => c.id == ids[name],
           );
       // A fresh database got them on creation.
@@ -201,7 +201,7 @@ void main() {
       expect((await cat('Rent')).nature, CategoryNature.everyday);
 
       // With none set at all, they come back.
-      for (final c in await db.watchAllCategories().first) {
+      for (final c in await db.watchEveryCategory().first) {
         await db.setCategoryNature(c.id, null);
       }
       await db.seedCategoryNatures();

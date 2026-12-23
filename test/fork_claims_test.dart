@@ -42,7 +42,7 @@ void main() {
   );
 
   Future<List<ClaimItem>> items() async {
-    final cats = {for (final c in await db.watchAllCategories().first) c.id: c};
+    final cats = {for (final c in await db.watchEveryCategory().first) c.id: c};
     return buildClaimItems(
       transactions: await db.watchClaimCandidates().first,
       categories: cats,
@@ -63,7 +63,7 @@ void main() {
       'Not marked',
     ]);
     expect(places.last.isUnmarked, isTrue);
-    final cats = {for (final c in await db.watchAllCategories().first) c.id: c};
+    final cats = {for (final c in await db.watchEveryCategory().first) c.id: c};
     expect(cats[taxi]!.claimDefault, isTrue);
     expect(cats[taxi]!.nolApplies, isTrue);
     expect(cats[foodClaim]!.claimCap, const Money(2000));

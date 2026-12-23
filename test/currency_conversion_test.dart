@@ -34,7 +34,6 @@ void main() {
         isNct: false,
         fxRateManual: false,
         claimStatus: ClaimStatus.none,
-  claimStatus: ClaimStatus.none,
       );
       expect(row.baseAmount, const Money(50000));
     });
@@ -52,7 +51,6 @@ void main() {
         isNct: false,
         fxRateManual: false,
         claimStatus: ClaimStatus.none,
-  claimStatus: ClaimStatus.none,
         currencyCode: 'USD',
         fxRateToBaseMicros: 83120000,
       );

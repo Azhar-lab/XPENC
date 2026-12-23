@@ -14,12 +14,12 @@ final analysisMonthProvider = StateProvider<DateTime>(
   (ref) => monthStart(DateTime.now()),
 );
 
-final allCategoriesProvider = StreamProvider<List<CategoryRow>>(
-  (ref) => ref.watch(dbProvider).watchAllCategories(),
+final everyCategoryProvider = StreamProvider<List<CategoryRow>>(
+  (ref) => ref.watch(dbProvider).watchEveryCategory(),
 );
 
 final categoryInfoProvider = Provider<CategoryInfo>((ref) {
-  final cats = ref.watch(allCategoriesProvider).valueOrNull ?? const [];
+  final cats = ref.watch(everyCategoryProvider).valueOrNull ?? const [];
   return CategoryInfo({for (final c in cats) c.id: c});
 });
 

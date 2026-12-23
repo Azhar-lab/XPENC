@@ -4396,8 +4396,9 @@ class AppDatabase extends _$AppDatabase {
         .watch();
   }
 
-  /// Every category, archived ones too — claims keep their category name.
-  Stream<List<CategoryRow>> watchAllCategories() =>
+  /// Fork: every category, archived and mode ones too — claims and the
+  /// analysis keep a category's name after it is archived.
+  Stream<List<CategoryRow>> watchEveryCategory() =>
       select(categories).watch();
 
   Stream<List<ClaimLocationRow>> watchClaimLocations() =>

@@ -403,7 +403,7 @@ class PlanScreen extends ConsumerWidget {
   }
 
   Future<void> _pickNature(BuildContext context, WidgetRef ref, String name) async {
-    final cats = ref.read(allCategoriesProvider).valueOrNull ?? const <CategoryRow>[];
+    final cats = ref.read(everyCategoryProvider).valueOrNull ?? const <CategoryRow>[];
     final match = cats.where((c) => c.name == name).toList();
     if (match.isEmpty) return;
     final picked = await showAppDialog<CategoryNature>(

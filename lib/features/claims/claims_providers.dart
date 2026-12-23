@@ -21,7 +21,7 @@ final _claimCandidatesProvider = StreamProvider<List<TransactionRow>>(
 );
 
 final _allCategoriesProvider = StreamProvider<List<CategoryRow>>(
-  (ref) => ref.watch(dbProvider).watchAllCategories(),
+  (ref) => ref.watch(dbProvider).watchEveryCategory(),
 );
 
 /// Every claim, newest first (see claim_math.dart). Null while loading.

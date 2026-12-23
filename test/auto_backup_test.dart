@@ -51,6 +51,8 @@ void main() {
       currencyCode: 'INR',
       fxSpreads: '',
       autoFetchRates: true,
+      planJson: '',
+      captureJson: '',
       budgetStartDay: 1,
       onboarded: true,
       autoApprove: false,
