@@ -13977,7 +13977,8 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
 
   /// Settings → Notifications → "Send dues to PLANR": XPENC's upcoming dues
   /// handed to the Connector app, which passes them to PLANR as reminders
-  /// (`core/connector/dues/dues_feed.dart`). Off by default.
+  /// (`core/connector/dues/dues_feed.dart`). On by default: nothing leaves
+  /// the phone, and only PLANR can read them from Connector.
   final bool shareDuesWithPlanr;
 
   /// Extra logical pixels of bottom clearance added app-wide, on top of
