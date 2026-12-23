@@ -28,7 +28,11 @@ void main() {
     // XPENC web's built-in Connector — the one reviewed place, reached
     // only once the user turns Connector on (and absent from phone builds:
     // it's behind a `dart.library.js_interop` conditional import).
-    final allowed = {'lib/core/connector/web/fetch_transport.dart'};
+    // Fork: the daily exchange-rate fetch — rates in, nothing out.
+    final allowed = {
+      'lib/core/connector/web/fetch_transport.dart',
+      'lib/core/fx/rate_service.dart',
+    };
 
     final offenders = <String>[];
     for (final file in Directory('lib').listSync(recursive: true)) {

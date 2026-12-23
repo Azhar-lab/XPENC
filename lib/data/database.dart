@@ -285,8 +285,30 @@ class AppDatabase extends _$AppDatabase {
             ),
       );
 
+  /// Fork: fetches and stores rates for [code] between two dates — set by
+  /// the app to `RateService.fetchRange` (lib/core/fx/rate_service.dart).
+  /// Null in tests and wherever no network is wanted: the database itself
+  /// never touches the network.
+  Future<void> Function(String code, DateTime from, DateTime to)? rateFetcher;
+
+  /// Fork: the rate for [code] on [date], fetching it first when none is
+  /// stored yet and a [rateFetcher] is set. Null when there is still none.
+  Future<CurrencyRateRow?> rateOnOrFetch(String code, DateTime date) async {
+    final stored = await latestRate(code, asOf: date);
+    if (stored != null) return stored;
+    final fetch = rateFetcher;
+    if (fetch == null) return null;
+    try {
+      // A week back covers weekends and holidays with no published rate.
+      await fetch(code, date.subtract(const Duration(days: 7)), date);
+    } catch (_) {
+      return null;
+    }
+    return latestRate(code, asOf: date);
+  }
+
   @override
-  int get schemaVersion => 105;
+  int get schemaVersion => 106;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -983,6 +1005,15 @@ class AppDatabase extends _$AppDatabase {
       if (from < 105) {
         // Dues reach PLANR by default — the switch was off for a day of beta.
         await customStatement('UPDATE settings SET share_dues_with_planr = 1');
+      }
+      if (from < 106) {
+        // Fork, Phase 1: fetched rates, hand-set transaction rates, and the
+        // buy-rate spread per currency.
+        await _addColumnIfMissing(m, currencyRates, currencyRates.isFetched);
+        await _addColumnIfMissing(m, transactions, transactions.fxRateManual);
+        await _addColumnIfMissing(m, settings, settings.fxSpreads);
+        await _addColumnIfMissing(m, settings, settings.autoFetchRates);
+        await _addColumnIfMissing(m, settings, settings.lastRateFetchAt);
       }
     },
     beforeOpen: (details) async {
@@ -1795,7 +1826,7 @@ class AppDatabase extends _$AppDatabase {
     )..where((a) => a.id.equals(accountId))).getSingle();
     final code = account.currencyCode;
     if (code == null) return (null, null);
-    final rate = await latestRate(code, asOf: date);
+    final rate = await rateOnOrFetch(code, date);
     if (rate == null) {
       throw ArgumentError(
         tr('No exchange rate set for {0} yet — add one in Settings > '
@@ -4102,6 +4133,7 @@ class AppDatabase extends _$AppDatabase {
     required String currencyCode,
     required int rateToBaseMicros,
     required DateTime effectiveAt,
+    bool isFetched = false,
   }) {
     if (rateToBaseMicros <= 0) {
       throw ArgumentError(tr('Rate must be positive.'));
@@ -4114,9 +4146,57 @@ class AppDatabase extends _$AppDatabase {
         currencyCode: currencyCode,
         rateToBaseMicros: rateToBaseMicros,
         effectiveAt: effectiveAt,
+        isFetched: Value(isFetched),
       ),
     );
   }
+
+  /// Fork: the days between [from] and [to] (inclusive) that already have a
+  /// fetched rate for [code], as midnight dates.
+  Future<Set<DateTime>> fetchedRateDays(
+    String code,
+    DateTime from,
+    DateTime to,
+  ) async {
+    final rows = await (select(currencyRates)..where(
+          (r) =>
+              r.currencyCode.equals(code) &
+              r.isFetched.equals(true) &
+              r.effectiveAt.isBiggerOrEqualValue(
+                DateTime(from.year, from.month, from.day),
+              ) &
+              r.effectiveAt.isSmallerOrEqualValue(
+                DateTime(to.year, to.month, to.day, 23, 59, 59),
+              ),
+        ))
+        .get();
+    return {
+      for (final r in rows)
+        DateTime(r.effectiveAt.year, r.effectiveAt.month, r.effectiveAt.day),
+    };
+  }
+
+  /// Fork: every foreign currency an account uses or a rate exists for —
+  /// what the daily rate fetch keeps current.
+  Future<Set<String>> currenciesInUse() async {
+    final parent = (await getSettings()).currencyCode;
+    final codes = <String>{
+      for (final a in await select(accounts).get())
+        if (a.currencyCode != null) a.currencyCode!,
+      for (final r in await select(currencyRates).get()) r.currencyCode,
+    }..remove(parent);
+    return codes;
+  }
+
+  /// Fork: turns the daily rate fetch on or off.
+  Future<void> setAutoFetchRates(bool on) => update(settings).write(
+        SettingsCompanion(autoFetchRates: Value(on)),
+      );
+
+  /// Fork: records when rates were last fetched.
+  Future<void> markRatesFetched(DateTime at) => update(settings).write(
+        SettingsCompanion(lastRateFetchAt: Value(at)),
+      );
 
   /// One row per currency that has ever had a rate entered, each the most
   /// recent — the list the Currency settings screen renders. Folds in Dart
@@ -4221,9 +4301,28 @@ class AppDatabase extends _$AppDatabase {
   Future<Money> _balanceInBase(AccountRow a) async {
     if (a.currencyCode == null) return a.currentBalance;
     final rate = await latestRate(a.currencyCode!);
-    return rate == null
-        ? a.currentBalance
-        : convertUsingRate(a.currentBalance, rate.rateToBaseMicros);
+    if (rate == null) return a.currentBalance;
+    final spreads = parseFxSpreads((await getSettings()).fxSpreads);
+    return convertUsingRate(
+      a.currentBalance,
+      buyRateMicros(rate.rateToBaseMicros, spreads[a.currencyCode!] ?? 0),
+    );
+  }
+
+  /// Fork: [a]'s balance in the parent currency at today's buy rate (the
+  /// mid-market rate less the spread set for its currency).
+  Future<Money> accountBalanceInBase(AccountRow a) => _balanceInBase(a);
+
+  /// Fork: sets the buy-rate spread for [code] in basis points (150 = 1.5%).
+  Future<void> setFxSpread(String code, int basisPoints) async {
+    if (basisPoints < 0 || basisPoints >= 10000) {
+      throw ArgumentError(tr('Spread must be between 0% and 100%.'));
+    }
+    final spreads = parseFxSpreads((await getSettings()).fxSpreads)
+      ..[code] = basisPoints;
+    await update(settings).write(
+      SettingsCompanion(fxSpreads: Value(formatFxSpreads(spreads))),
+    );
   }
 
   /// Shows or hides the Transfer in / Transfer out shortcuts on [id]'s page
@@ -4616,13 +4715,17 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
-  /// Changes an account's currency. Only ever allowed before it has a
-  /// transaction — once one exists, its native amount is only meaningful
-  /// under the currency it was posted in, so the field locks (see the
-  /// design spec's "an account's currency locks once it has its first
-  /// transaction" decision). A linked card can never set its own currency —
-  /// it always mirrors the account it draws from.
-  Future<void> setAccountCurrency(int id, String? currencyCode) async {
+  /// Changes an account's currency — fork version: allowed at any time.
+  ///
+  /// The amounts already recorded stay exactly as they are and are re-read
+  /// as [currencyCode] ("re-label"): the fix for an account that was set up
+  /// in the wrong currency. Each of its transactions takes the rate for its
+  /// own date (fetched first through [rateFetcher] when none is stored),
+  /// except rates set by hand ([Transactions.fxRateManual]). Transfers into
+  /// the account keep the amount that arrived, now in the new currency.
+  /// A linked card can never set its own currency — it always mirrors the
+  /// account it draws from. Returns how many transactions were re-labelled.
+  Future<int> setAccountCurrency(int id, String? currencyCode) async {
     if (currencyCode != null &&
         currencyForCode(currencyCode).code != currencyCode) {
       throw ArgumentError(tr('Unknown currency code: {0}.', [currencyCode]));
@@ -4635,14 +4738,140 @@ class AppDatabase extends _$AppDatabase {
         tr("A linked card always uses its bank account's currency."),
       );
     }
-    if (await countTransactionsForAccount(id) > 0) {
-      throw ArgumentError(
-        tr('This account already has transactions — its currency is locked.'),
-      );
+    final parent = (await getSettings()).currencyCode;
+    final code = currencyCode == parent ? null : currencyCode;
+    if (code == account.currencyCode) return 0;
+
+    final own = await (select(
+      transactions,
+    )..where((t) => t.accountId.equals(id))).get();
+    final incoming = await (select(transactions)..where(
+          (t) => t.toAccountId.equals(id) & t.type.equalsValue(TxType.transfer),
+        ))
+        .get();
+
+    // Rates first, outside the database transaction: fetching may go to the
+    // network, and every date must resolve before anything is changed.
+    final rates = <DateTime, int>{};
+    if (code != null) {
+      for (final t in [...own, ...incoming]) {
+        final day = DateTime(t.date.year, t.date.month, t.date.day);
+        if (rates.containsKey(day)) continue;
+        final rate = await rateOnOrFetch(code, t.date);
+        if (rate == null) {
+          throw ArgumentError(
+            tr('No exchange rate for {0} on {1} — add one in Settings > '
+                'Currency, then try again.', [
+              code,
+              '${day.year}-${day.month.toString().padLeft(2, '0')}-'
+                  '${day.day.toString().padLeft(2, '0')}',
+            ]),
+          );
+        }
+        rates[day] = rate.rateToBaseMicros;
+      }
     }
-    await (update(accounts)..where((a) => a.id.equals(id))).write(
-      AccountsCompanion(currencyCode: Value(currencyCode)),
-    );
+    int? rateFor(DateTime d) =>
+        code == null ? null : rates[DateTime(d.year, d.month, d.day)];
+
+    return transaction(() async {
+      await (update(accounts)..where((a) => a.id.equals(id))).write(
+        AccountsCompanion(currencyCode: Value(code)),
+      );
+      for (final t in own) {
+        final keep = t.fxRateManual && t.currencyCode == code && code != null;
+        await (update(transactions)..where((r) => r.id.equals(t.id))).write(
+          TransactionsCompanion(
+            currencyCode: Value(code),
+            fxRateToBaseMicros: Value(
+              keep ? t.fxRateToBaseMicros : rateFor(t.date),
+            ),
+            fxRateManual: Value(keep),
+          ),
+        );
+      }
+      // Re-read: a transfer between two legs of this same account was
+      // just updated above.
+      final ids = [for (final t in incoming) t.id];
+      final fresh = ids.isEmpty
+          ? const <TransactionRow>[]
+          : await (select(
+              transactions,
+            )..where((t) => t.id.isIn(ids))).get();
+      for (final t in fresh) {
+        final arrived = t.toAmount ?? t.amount;
+        final same = t.currencyCode == code && arrived == t.amount;
+        await (update(transactions)..where((r) => r.id.equals(t.id))).write(
+          TransactionsCompanion(
+            toAmount: Value(same ? null : arrived),
+            toCurrencyCode: Value(code),
+            toFxRateToBaseMicros: Value(rateFor(t.date)),
+          ),
+        );
+      }
+      await recalculateBalances();
+      return own.length + fresh.length;
+    });
+  }
+
+  /// Fork: how many transactions [setAccountCurrency] would re-label —
+  /// every one it posted, and every transfer it received.
+  Future<int> countCurrencyRelabel(int accountId) =>
+      countTransactionsForAccount(accountId);
+
+  /// Fork: sets a transaction's own exchange rate(s) by hand.
+  ///
+  /// [rateToBaseMicros] is the source leg's rate (only for a transaction in
+  /// a foreign currency). For a transfer between two currencies,
+  /// [toAmount] is what actually arrived and [toRateToBaseMicros] the
+  /// destination leg's rate (only when that leg is foreign). Balances move
+  /// with [toAmount]; the rates only change what the transaction is worth in
+  /// the parent currency. Marks the row [Transactions.fxRateManual].
+  Future<void> setTransactionFx(
+    int id, {
+    int? rateToBaseMicros,
+    Money? toAmount,
+    int? toRateToBaseMicros,
+  }) {
+    for (final r in [rateToBaseMicros, toRateToBaseMicros]) {
+      if (r != null && r <= 0) throw ArgumentError(tr('Rate must be positive.'));
+    }
+    if (toAmount != null && (toAmount.isNegative || toAmount.isZero)) {
+      throw ArgumentError(tr('Enter the amount that arrived.'));
+    }
+    return transaction(() async {
+      final old = await (select(
+        transactions,
+      )..where((t) => t.id.equals(id))).getSingle();
+      if (rateToBaseMicros != null && old.currencyCode == null) {
+        throw ArgumentError(tr('This transaction is in the parent currency.'));
+      }
+      if ((toAmount != null || toRateToBaseMicros != null) &&
+          old.type != TxType.transfer) {
+        throw ArgumentError(tr('Only a transfer has an amount received.'));
+      }
+      if (toRateToBaseMicros != null && old.toCurrencyCode == null) {
+        throw ArgumentError(tr('The receiving account is in the parent currency.'));
+      }
+      await _applyTxEffect(old, reverse: true);
+      await (update(transactions)..where((t) => t.id.equals(id))).write(
+        TransactionsCompanion(
+          fxRateToBaseMicros: rateToBaseMicros == null
+              ? const Value.absent()
+              : Value(rateToBaseMicros),
+          toAmount: toAmount == null ? const Value.absent() : Value(toAmount),
+          toFxRateToBaseMicros: toRateToBaseMicros == null
+              ? const Value.absent()
+              : Value(toRateToBaseMicros),
+          fxRateManual: const Value(true),
+          updatedAt: Value(DateTime.now()),
+        ),
+      );
+      final fresh = await (select(
+        transactions,
+      )..where((t) => t.id.equals(id))).getSingle();
+      await _applyTxEffect(fresh, reverse: false);
+    });
   }
 
   /// One-time correction for an account's opening balance — e.g. the user

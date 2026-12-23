@@ -107,6 +107,9 @@ class CurrencySettingsScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 20),
+          _sectionLabel(theme, tr('Automatic rates')),
+          const _AutoRatesCard(),
+          const SizedBox(height: 20),
           _sectionLabel(theme, tr('Custom currencies')),
           AppCard(
             child: Column(
@@ -192,6 +195,10 @@ class _RateTile extends ConsumerWidget {
     final cs = theme.colorScheme;
     final currency = currencyForCode(rate.currencyCode);
     final rateValue = rate.rateToBaseMicros / currencyRateScale;
+    final spreads = parseFxSpreads(
+      ref.watch(settingsProvider).valueOrNull?.fxSpreads ?? '',
+    );
+    final spreadBps = spreads[rate.currencyCode] ?? 0;
 
     return AppListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16),
@@ -211,10 +218,18 @@ class _RateTile extends ConsumerWidget {
         '${parentCurrency.code}',
       ),
       subtitle: Text(
-        tr('Updated {0}', [_dateFormat.format(rate.effectiveAt)]),
+        tr('{0} {1} · buy rate {2}% below', [
+          rate.isFetched ? tr('Fetched') : tr('Entered'),
+          _dateFormat.format(rate.effectiveAt),
+          ((spreadBps) / 100).toStringAsFixed(2),
+        ]),
         style: theme.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
       ),
-      trailing: const AppIcon(Icons.chevron_right_rounded),
+      trailing: IconButton(
+        icon: const AppIcon(Icons.percent_rounded),
+        tooltip: tr('Buy-rate spread'),
+        onPressed: () => _editSpread(context, ref, rate.currencyCode, spreadBps),
+      ),
       onTap: () => showAddRateDialog(context, ref, rate.currencyCode),
     );
   }
@@ -327,5 +342,133 @@ class _AddRateDialogState extends State<_AddRateDialog> {
       rateToBaseMicros: (rate * currencyRateScale).round(),
       effectiveAt: _effectiveAt,
     ));
+  }
+}
+
+
+/// Fork: the spread below mid-market used to value [code] balances at a
+/// buy rate, as a percentage.
+Future<void> _editSpread(
+  BuildContext context,
+  WidgetRef ref,
+  String code,
+  int currentBps,
+) async {
+  final controller = TextEditingController(
+    text: (currentBps / 100).toStringAsFixed(2),
+  );
+  final value = await showAppDialog<int>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(tr('{0} buy-rate spread', [code])),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Tr(
+            'Balances in this currency are valued at the mid-market rate '
+            'less this percentage — close to what a bank pays when you '
+            'convert. 0 uses the mid-market rate.',
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: controller,
+            autofocus: true,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(labelText: tr('Spread %')),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(),
+          child: const Tr('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () {
+            final v = double.tryParse(controller.text.trim());
+            if (v == null || v < 0 || v >= 100) return;
+            Navigator.of(dialogContext).pop((v * 100).round());
+          },
+          child: const Tr('Save'),
+        ),
+      ],
+    ),
+  );
+  if (value == null) return;
+  await ref.read(dbProvider).setFxSpread(code, value);
+}
+
+/// Fork: daily rates from the rate service — on/off, last fetch, fetch now.
+class _AutoRatesCard extends ConsumerStatefulWidget {
+  const _AutoRatesCard();
+
+  @override
+  ConsumerState<_AutoRatesCard> createState() => _AutoRatesCardState();
+}
+
+class _AutoRatesCardState extends ConsumerState<_AutoRatesCard> {
+  bool _busy = false;
+
+  Future<void> _fetchNow() async {
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy = true);
+    try {
+      final added = await ref.read(rateServiceProvider).refresh(force: true);
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(tr('{0} new daily rates', ['$added']))),
+        );
+    } catch (e) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(tr("Couldn't fetch: {0}", [e]))));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final settings = ref.watch(settingsProvider).valueOrNull;
+    final last = settings?.lastRateFetchAt;
+    return AppCard(
+      child: Column(
+        children: [
+          AppSwitchListTile(
+            value: settings?.autoFetchRates ?? true,
+            onChanged: settings == null
+                ? null
+                : (v) => ref.read(dbProvider).setAutoFetchRates(v),
+            title: const Tr('Fetch rates daily'),
+            subtitle: Text(
+              last == null
+                  ? tr('Mid-market rates from Frankfurter (central banks). '
+                        'Not fetched yet.')
+                  : tr('Mid-market rates from Frankfurter (central banks). '
+                        'Last fetched {0}.', [_dateFormat.format(last)]),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          Divider(height: 1, indent: 16),
+          AppListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+            leading: _busy
+                ? const SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const AppIcon(Icons.sync_rounded),
+            title: const Tr('Fetch rates now'),
+            onTap: _busy ? null : _fetchNow,
+          ),
+        ],
+      ),
+    );
   }
 }

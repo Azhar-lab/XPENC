@@ -21,3 +21,31 @@ extension TransactionBaseValue on TransactionRow {
       ? amount
       : convertUsingRate(amount, fxRateToBaseMicros!);
 }
+
+// ── Fork: buy-rate spread ──────────────────────────────────────────────────
+
+/// Parses `Settings.fxSpreads` ("INR:150,USD:0") into code → basis points.
+/// Unreadable parts are skipped.
+Map<String, int> parseFxSpreads(String raw) {
+  final out = <String, int>{};
+  for (final part in raw.split(',')) {
+    final pieces = part.trim().split(':');
+    if (pieces.length != 2) continue;
+    final code = pieces[0].trim().toUpperCase();
+    final bps = int.tryParse(pieces[1].trim());
+    if (code.length != 3 || bps == null || bps < 0 || bps >= 10000) continue;
+    out[code] = bps;
+  }
+  return out;
+}
+
+/// The reverse of [parseFxSpreads], codes in alphabetical order.
+String formatFxSpreads(Map<String, int> spreads) {
+  final codes = spreads.keys.toList()..sort();
+  return [for (final c in codes) '$c:${spreads[c]}'].join(',');
+}
+
+/// The buy rate: [midMicros] less [spreadBps] basis points. What a bank
+/// would give in the parent currency for one unit of the foreign one.
+int buyRateMicros(int midMicros, int spreadBps) =>
+    (midMicros * (10000 - spreadBps)) ~/ 10000;

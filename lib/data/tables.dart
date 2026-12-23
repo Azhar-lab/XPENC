@@ -243,6 +243,10 @@ class CurrencyRates extends Table {
 
   DateTimeColumn get effectiveAt => dateTime()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+
+  /// Fork: true when the rate came from the daily rate service
+  /// (`lib/core/fx/rate_service.dart`), false when typed by hand.
+  BoolColumn get isFetched => boolean().withDefault(const Constant(false))();
 }
 
 // ─── Tables ─────────────────────────────────────────────────────────────────
@@ -523,6 +527,10 @@ class Transactions extends Table {
   TextColumn get toCurrencyCode =>
       text().withLength(min: 3, max: 3).nullable()();
   IntColumn get toFxRateToBaseMicros => integer().nullable()();
+
+  /// Fork: the rate (and, for a transfer, the amount received) was set by
+  /// hand on this transaction. Changing the account's currency keeps it.
+  BoolColumn get fxRateManual => boolean().withDefault(const Constant(false))();
 
   /// A per-transaction visual marker, independent of [categoryId] — picked
   /// from the Add/Edit screen's icon/emoji button next to the tags button.
@@ -1598,6 +1606,16 @@ class Settings extends Table {
   /// [ShareFormat]).
   TextColumn get shareFormat =>
       textEnum<ShareFormat>().withDefault(const Constant('image'))();
+
+  /// Fork: spread below the mid-market rate used to value foreign balances
+  /// at a buy rate, per currency, in basis points: "INR:150,USD:0".
+  TextColumn get fxSpreads => text().withDefault(const Constant(''))();
+
+  /// Fork: fetch exchange rates once a day from the rate service.
+  BoolColumn get autoFetchRates => boolean().withDefault(const Constant(true))();
+
+  /// Fork: when rates were last fetched.
+  DateTimeColumn get lastRateFetchAt => dateTime().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};

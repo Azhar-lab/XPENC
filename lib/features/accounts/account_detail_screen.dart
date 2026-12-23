@@ -389,7 +389,7 @@ class _HeaderCard extends ConsumerWidget {
                       icon: const AppIcon(Icons.edit_outlined, size: 20),
                       tooltip: tr('Correct balance'),
                       visualDensity: VisualDensity.compact,
-                      onPressed: () => _correctBalance(context, ref),
+                      onPressed: () => _balanceActions(context, ref),
                     ),
                 ],
               ),
@@ -405,6 +405,27 @@ class _HeaderCard extends ConsumerWidget {
                   ),
                 ),
               ),
+              if (!_isDebitCard && account.currencyCode != null) ...[
+                const SizedBox(height: 2),
+                FutureBuilder<Money>(
+                  // Keyed by the balance so it re-runs when it moves.
+                  key: ValueKey(account.currentBalance.paise),
+                  future: ref.read(dbProvider).accountBalanceInBase(account),
+                  builder: (context, snap) => Text(
+                    snap.hasData
+                        ? tr('≈ {0} at buy rate', [
+                            MoneyFormat.symbolIn(
+                              snap.data!,
+                              ref.watch(currencyProvider),
+                            ),
+                          ])
+                        : '',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: cs.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 6),
               Text(
                 contextLine,
@@ -438,6 +459,160 @@ class _HeaderCard extends ConsumerWidget {
   String _fmt(Money m) => currency == null
       ? MoneyFormat.symbol(m)
       : MoneyFormat.symbolIn(m, currency!);
+
+  /// Fork: the pencil offers both fixes — a dated Correction (history left
+  /// alone) or a change to the opening balance itself (history shifts).
+  /// Goals keep their own opening-balance flow, so they only get the first.
+  Future<void> _balanceActions(BuildContext context, WidgetRef ref) async {
+    if (account.type == AccountType.goal) {
+      return _correctBalance(context, ref);
+    }
+    final choice = await showAppDialog<String>(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        title: const Tr('Fix the balance'),
+        children: [
+          SimpleDialogOption(
+            onPressed: () => Navigator.of(dialogContext).pop('correct'),
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Tr('Correct balance'),
+              subtitle: const Tr(
+                'Post the difference today as a Correction. Earlier balances '
+                'stay as they were.',
+              ),
+            ),
+          ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.of(dialogContext).pop('opening'),
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Tr('Edit opening balance'),
+              subtitle: Text(
+                tr('Now {0}. Every balance since the start moves with it.', [
+                  _fmt(_entersAsOwed
+                      ? account.openingBalance.abs
+                      : account.openingBalance),
+                ]),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (!context.mounted) return;
+    if (choice == 'correct') return _correctBalance(context, ref);
+    if (choice == 'opening') return _editOpeningBalance(context, ref);
+  }
+
+  /// Fork: sets the account's opening balance itself (see
+  /// [AppDatabase.correctAccountOpeningBalance]) — no transaction posted,
+  /// every balance since the start moves by the difference.
+  Future<void> _editOpeningBalance(BuildContext context, WidgetRef ref) async {
+    final controller = AmountKeypadController();
+    final messenger = ScaffoldMessenger.of(context);
+    Money? target() {
+      final parsed = Money.tryParse(controller.text);
+      if (parsed == null) return null;
+      return _entersAsOwed ? -parsed.abs : parsed;
+    }
+
+    final confirmed = await showAppDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        final theme = Theme.of(dialogContext);
+        return AlertDialog(
+          title: const Tr('Edit opening balance'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  tr('The opening balance is now {0}{1}. Every balance since '
+                      'the start moves by the difference; no transaction is '
+                      'added.', [
+                    _fmt(_entersAsOwed
+                        ? account.openingBalance.abs
+                        : account.openingBalance),
+                    _entersAsOwed ? tr(' owed') : '',
+                  ]),
+                ),
+                const SizedBox(height: 16),
+                AmountKeypadField(
+                  controller: controller,
+                  label: _entersAsOwed
+                      ? tr('Opening amount owed')
+                      : tr('Opening balance'),
+                  autofocus: true,
+                  yieldTo: const [],
+                ),
+                const SizedBox(height: 8),
+                ListenableBuilder(
+                  listenable: controller,
+                  builder: (context, _) {
+                    final t = target();
+                    final text = t == null
+                        ? tr('Enter an amount.')
+                        : tr('Balance now becomes {0}', [
+                            _fmt(account.currentBalance -
+                                account.openingBalance +
+                                t),
+                          ]);
+                    return Text(
+                      text,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Tr('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (target() == null) {
+                  messenger
+                    ..hideCurrentSnackBar()
+                    ..showSnackBar(
+                      const SnackBar(content: Tr('Enter a valid amount.')),
+                    );
+                  return;
+                }
+                Navigator.of(dialogContext).pop(true);
+              },
+              child: const Tr('Save'),
+            ),
+          ],
+        );
+      },
+    );
+    final opening = target();
+    if (confirmed != true || opening == null) return;
+    try {
+      await ref
+          .read(dbProvider)
+          .correctAccountOpeningBalance(
+            accountId: account.id,
+            openingBalance: opening,
+          );
+    } catch (e) {
+      if (!context.mounted) return;
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(tr("Couldn't save: {0}", [e]))));
+      return;
+    }
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Tr('Opening balance updated')));
+  }
 
   /// "My cash is really ₹75, the app says ₹100": the user types what the
   /// account actually holds and the difference is posted as one

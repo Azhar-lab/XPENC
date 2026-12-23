@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/currency.dart';
 import '../../core/widgets/app_surfaces.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../../data/tables.dart';
+import '../settings/currency_picker_sheet.dart';
 import 'account_look_fields.dart';
 import '../../core/l10n/l10n.dart';
 
@@ -120,6 +122,80 @@ class _EditAccountSheetState extends ConsumerState<EditAccountSheet> {
       ..showSnackBar(const SnackBar(content: Tr('Account updated')));
   }
 
+  /// Fork: the account's currency, or the parent currency when it has none.
+  String _currencyLabel() {
+    final code = widget.account.currencyCode;
+    final c = code == null ? ref.read(currencyProvider) : currencyForCode(code);
+    return '${c.code} · ${c.name}';
+  }
+
+  /// Fork: re-label the account in another currency (see
+  /// [AppDatabase.setAccountCurrency]). Asks first, saying how many
+  /// transactions it touches.
+  Future<void> _changeCurrency() async {
+    final account = widget.account;
+    final picked = await CurrencyPickerSheet.pick(
+      context,
+      initialCode: account.currencyCode,
+    );
+    if (picked == null || !mounted) return;
+    final parent = ref.read(currencyProvider).code;
+    final newCode = picked.code == parent ? null : picked.code;
+    if (newCode == account.currencyCode) return;
+    final db = ref.read(dbProvider);
+    final count = await db.countCurrencyRelabel(account.id);
+    if (!mounted) return;
+    final ok = await showAppDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(tr('Change to {0}?', [picked.code])),
+        content: Text(
+          count == 0
+              ? tr('{0} has no transactions yet.', [account.name])
+              : tr('{0} transactions keep their amounts and are re-read in '
+                    '{1}. Each takes the exchange rate for its own date, '
+                    'except rates you set by hand. Balances in {2} are '
+                    'recalculated.', ['$count', picked.code, parent]),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Tr('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Tr('Change'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _submitting = true);
+    try {
+      final n = await db.setAccountCurrency(account.id, newCode);
+      navigator.pop();
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              tr('{0} is now in {1} · {2} transactions re-labelled', [
+                account.name,
+                picked.code,
+                '$n',
+              ]),
+            ),
+          ),
+        );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _submitting = false);
+      _showError(e is ArgumentError ? '${e.message}' : tr('Could not change the currency.'));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -171,6 +247,22 @@ class _EditAccountSheetState extends ConsumerState<EditAccountSheet> {
               onChanged: (k) => setState(() => _iconKey = k),
             ),
             const SizedBox(height: 28),
+
+            if (widget.account.linkedAccountId == null) ...[
+              _fieldLabel(theme, tr('Currency')),
+              const SizedBox(height: 4),
+              AppListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(_currencyLabel()),
+                subtitle: const Tr(
+                  'Changing it keeps every amount and re-reads it in the new '
+                  'currency',
+                ),
+                trailing: const AppIcon(Icons.chevron_right_rounded),
+                onTap: _submitting ? null : _changeCurrency,
+              ),
+              const SizedBox(height: 20),
+            ],
 
             if (_hasShortcuts) ...[
               _fieldLabel(theme, tr('Shortcuts on its page')),

@@ -12,6 +12,7 @@ import '../../core/widgets/app_surfaces.dart';
 import '../../core/widgets/custom_icon_badge.dart';
 import '../../core/widgets/error_view.dart';
 import '../../core/widgets/money_text.dart';
+import '../../data/currency_conversion.dart';
 import '../../data/database.dart';
 import '../../data/mode_providers.dart';
 import '../../data/modes_db.dart';
@@ -216,6 +217,10 @@ class _TransactionView extends ConsumerWidget {
                   tr('Account'),
                   _accountValue(context, t, accountMap),
                 ),
+                if (_FxRow.applies(t)) ...[
+                  _divider(theme),
+                  _FxRow(transaction: t),
+                ],
                 if (t.foreignCurrencyCode != null &&
                     t.foreignAmount != null) ...[
                   _divider(theme),
@@ -1134,4 +1139,230 @@ String _foreignAmountValue(TransactionRow t) {
   if (!foreignAmount.isPositive) return formatted;
   final rate = Money.fromRupees(t.amount.rupees / foreignAmount.rupees);
   return '$formatted (1 ${currency.code} ≈ ${MoneyFormat.symbol(rate)})';
+}
+
+
+/// Fork: the exchange rate(s) of a transaction in a foreign currency, or a
+/// transfer between two currencies — editable here, one transaction at a
+/// time (see [AppDatabase.setTransactionFx]).
+class _FxRow extends ConsumerWidget {
+  const _FxRow({required this.transaction});
+
+  final TransactionRow transaction;
+
+  static bool applies(TransactionRow t) =>
+      t.currencyCode != null ||
+      (t.type == TxType.transfer &&
+          t.toAccountId != null &&
+          t.toCurrencyCode != t.currencyCode);
+
+  static String rateText(String code, int micros, String parent) =>
+      '1 $code = ${(micros / currencyRateScale).toStringAsFixed(4)} $parent';
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = transaction;
+    final parent = ref.watch(currencyProvider);
+    final lines = <String>[
+      if (t.currencyCode != null && t.fxRateToBaseMicros != null)
+        rateText(t.currencyCode!, t.fxRateToBaseMicros!, parent.code),
+      if (t.type == TxType.transfer && t.toCurrencyCode != t.currencyCode)
+        tr('Received {0}', [
+          MoneyFormat.forCurrency(
+            t.toAmount ?? t.amount,
+            t.toCurrencyCode == null
+                ? parent
+                : currencyForCode(t.toCurrencyCode!),
+          ),
+        ]),
+      if (t.type == TxType.transfer &&
+          t.toCurrencyCode != null &&
+          t.toFxRateToBaseMicros != null)
+        rateText(t.toCurrencyCode!, t.toFxRateToBaseMicros!, parent.code),
+      if (t.fxRateManual) tr('set by hand'),
+    ];
+    return InkWell(
+      onTap: () => _edit(context, ref),
+      child: _detailRow(
+        context,
+        tr('Rate'),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            Flexible(child: _valueText(context, lines.join('\n'))),
+            const SizedBox(width: 6),
+            const AppIcon(Icons.edit_outlined, size: 18),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _edit(BuildContext context, WidgetRef ref) async {
+    final result = await showAppDialog<_FxEdit>(
+      context: context,
+      builder: (_) => _FxDialog(
+        transaction: transaction,
+        parent: ref.read(currencyProvider),
+      ),
+    );
+    if (result == null || !context.mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref
+          .read(dbProvider)
+          .setTransactionFx(
+            transaction.id,
+            rateToBaseMicros: result.rate,
+            toAmount: result.toAmount,
+            toRateToBaseMicros: result.toRate,
+          );
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Tr('Rate updated')));
+    } catch (e) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(e is ArgumentError ? '${e.message}' : '$e'),
+          ),
+        );
+    }
+  }
+}
+
+typedef _FxEdit = ({int? rate, Money? toAmount, int? toRate});
+
+class _FxDialog extends StatefulWidget {
+  const _FxDialog({required this.transaction, required this.parent});
+
+  final TransactionRow transaction;
+  final Currency parent;
+
+  @override
+  State<_FxDialog> createState() => _FxDialogState();
+}
+
+class _FxDialogState extends State<_FxDialog> {
+  late final TransactionRow t = widget.transaction;
+  late final bool _hasRate = t.currencyCode != null;
+  late final bool _hasReceived =
+      t.type == TxType.transfer && t.toCurrencyCode != t.currencyCode;
+  late final bool _hasToRate = _hasReceived && t.toCurrencyCode != null;
+
+  late final _rate = TextEditingController(
+    text: _micros(t.fxRateToBaseMicros),
+  );
+  late final _received = TextEditingController(
+    text: (t.toAmount ?? t.amount).rupees.toStringAsFixed(2),
+  );
+  late final _toRate = TextEditingController(
+    text: _micros(t.toFxRateToBaseMicros),
+  );
+  String? _error;
+
+  static String _micros(int? m) =>
+      m == null ? '' : (m / currencyRateScale).toStringAsFixed(6);
+
+  static int? _parseRate(String text) {
+    final v = double.tryParse(text.trim().replaceAll(',', ''));
+    if (v == null || v <= 0) return null;
+    return (v * currencyRateScale).round();
+  }
+
+  @override
+  void dispose() {
+    _rate.dispose();
+    _received.dispose();
+    _toRate.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    int? rate;
+    Money? received;
+    int? toRate;
+    if (_hasRate) {
+      rate = _parseRate(_rate.text);
+      if (rate == null) return setState(() => _error = tr('Enter a valid rate.'));
+    }
+    if (_hasReceived) {
+      received = Money.tryParse(_received.text.trim().replaceAll(',', ''));
+      if (received == null || !received.isPositive) {
+        return setState(() => _error = tr('Enter the amount that arrived.'));
+      }
+    }
+    if (_hasToRate) {
+      toRate = _parseRate(_toRate.text);
+      if (toRate == null) {
+        return setState(() => _error = tr('Enter a valid rate.'));
+      }
+    }
+    Navigator.of(context).pop<_FxEdit>(
+      (rate: rate, toAmount: received, toRate: toRate),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const decimal = TextInputType.numberWithOptions(decimal: true);
+    final toCode = t.toCurrencyCode ?? widget.parent.code;
+    return AlertDialog(
+      title: const Tr('Exchange rate'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (_hasRate)
+              TextField(
+                controller: _rate,
+                keyboardType: decimal,
+                decoration: InputDecoration(
+                  labelText: tr('{0} per 1 {1}', [
+                    widget.parent.code,
+                    t.currencyCode!,
+                  ]),
+                ),
+              ),
+            if (_hasReceived) ...[
+              const SizedBox(height: 12),
+              TextField(
+                controller: _received,
+                keyboardType: decimal,
+                decoration: InputDecoration(
+                  labelText: tr('Amount received ({0})', [toCode]),
+                ),
+              ),
+            ],
+            if (_hasToRate) ...[
+              const SizedBox(height: 12),
+              TextField(
+                controller: _toRate,
+                keyboardType: decimal,
+                decoration: InputDecoration(
+                  labelText: tr('{0} per 1 {1}', [widget.parent.code, toCode]),
+                ),
+              ),
+            ],
+            if (_error != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                _error!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Tr('Cancel'),
+        ),
+        FilledButton(onPressed: _save, child: const Tr('Save')),
+      ],
+    );
+  }
 }

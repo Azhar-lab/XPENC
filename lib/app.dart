@@ -165,6 +165,7 @@ class _XpencAppState extends ConsumerState<XpencApp>
     await _runRecurring();
     await _scanMessages();
     await _runAutoBackup();
+    _refreshRates();
   }
 
   /// Posts anything due, then reschedules the "coming up" alerts against
@@ -230,6 +231,7 @@ class _XpencAppState extends ConsumerState<XpencApp>
         _runRecurring();
         _scanMessages();
         _runAutoBackup();
+        _refreshRates();
       });
       // Entries friends shared (and answers to this phone's), through
       // Connector — read again, and Connector asked for a fresh round.
@@ -356,6 +358,14 @@ class _XpencAppState extends ConsumerState<XpencApp>
     final db = ref.read(dbProvider);
     await db.markLedgerChanged();
     await ref.read(backupServiceProvider).runAutoBackupIfDue();
+  }
+
+  /// Fork: today's exchange rates, once a day, quietly — no network just
+  /// means no new rates this time (see RateService.refresh).
+  Future<void> _refreshRates() async {
+    try {
+      await ref.read(rateServiceProvider).refresh();
+    } catch (_) {}
   }
 
   Future<void> _scanMessages() async {

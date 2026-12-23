@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/budget_cycle.dart';
 import '../core/currency.dart';
+import '../core/fx/rate_service.dart';
 import '../core/home_widget/home_widget_service.dart';
 import '../core/loan_amortization.dart';
 import '../core/group_split_math.dart';
@@ -30,9 +31,17 @@ import 'tables.dart';
 
 final dbProvider = Provider<AppDatabase>((ref) {
   final db = AppDatabase();
+  // Fork: a missing rate is fetched before a foreign-currency transaction
+  // is refused (see AppDatabase.rateOnOrFetch).
+  db.rateFetcher = RateService(db).fetchRange;
   ref.onDispose(db.close);
   return db;
 });
+
+/// Fork: daily exchange rates (lib/core/fx/rate_service.dart).
+final rateServiceProvider = Provider<RateService>(
+  (ref) => RateService(ref.watch(dbProvider)),
+);
 
 /// Opens the database once at startup and surfaces the failure loudly.
 ///
